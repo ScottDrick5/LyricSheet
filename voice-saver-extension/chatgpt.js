@@ -20,14 +20,18 @@ function avsConversationId() {
   return m ? m[1] : null;
 }
 
-async function avsSynthesize(messageId, voice, format) {
+// Gets a reply's audio from ChatGPT's read-aloud service. ChatGPT makes the audio as it goes, so
+// it arrives in pieces: `chunk` gets each piece as it comes (so playback can start right away),
+// and the whole file is returned at the end.
+async function avsSynthesize(messageId, voice, format, { chunk, signal } = {}) {
   const conversationId = avsConversationId();
   if (!conversationId) throw new Error('Open a saved chat first (temporary chats can’t be read aloud).');
   const token = await avsGetToken();
   const q = new URLSearchParams({ message_id: messageId, conversation_id: conversationId, voice, format });
   const res = await avsSiteFetch(`/backend-api/synthesize?${q}`, {
     credentials: 'include',
-    headers: { Authorization: `Bearer ${token}` }
+    headers: { Authorization: `Bearer ${token}` },
+    signal
   });
   if (res.status === 401) avsToken = null;
   if (!res.ok) {
@@ -35,7 +39,21 @@ async function avsSynthesize(messageId, voice, format) {
     try { detail = (await res.text()).slice(0, 160); } catch {}
     throw new Error(`ChatGPT refused the request (${res.status}). ${detail}`);
   }
-  const blob = await res.blob();
+  const type = (res.headers.get('content-type') || '').split(';')[0].trim();
+  let blob;
+  if (res.body && chunk) {
+    const reader = res.body.getReader();
+    const parts = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      chunk(value, type);
+    }
+    blob = new Blob(parts, { type: type || 'audio/aac' });
+  } else {
+    blob = await res.blob();
+  }
   if (blob.size < 500) throw new Error('ChatGPT returned no audio for this reply.');
   return blob;
 }
@@ -49,12 +67,12 @@ async function avsChatGPTChoice() {
 }
 
 // Fetches one reply's audio in the chosen voice. Falls back to AAC if the chosen format is rejected.
-async function avsFetchAudio(messageId, { voice, format }) {
+async function avsFetchAudio(messageId, { voice, format }, hooks = {}) {
   try {
-    return { blob: await avsSynthesize(messageId, voice, format), voice, format };
+    return { blob: await avsSynthesize(messageId, voice, format, hooks), voice, format };
   } catch (err) {
-    if (format === 'aac') throw err;
-    return { blob: await avsSynthesize(messageId, voice, 'aac'), voice, format: 'aac' };
+    if (format === 'aac' || (err && err.name === 'AbortError')) throw err;
+    return { blob: await avsSynthesize(messageId, voice, 'aac', hooks), voice, format: 'aac' };
   }
 }
 
@@ -467,8 +485,9 @@ function avsPlaceChatPlayer(turn, node, messageId) {
         const c = await avsChatGPTChoice();
         return { ...c, key: `${c.voice}|${c.format}` };
       },
-      fetch: async (choice) => {
-        const { blob, voice, format } = await avsFetchAudio(messageId, choice);
+      prefetch: true,
+      fetch: async (choice, hooks) => {
+        const { blob, voice, format } = await avsFetchAudio(messageId, choice, hooks);
         return { blob, voice, ext: format };
       },
       fillVoices: avsFillVoiceSelect
@@ -504,19 +523,36 @@ function avsReplyAnchor(turn, node) {
 
 avsWatchPage(avsInjectPlayers);
 
+// Saves every reply, three at a time, reusing audio a player has already loaded in the same voice.
 async function avsSaveAll() {
   const turns = avsAssistantTurns().filter((t) => t.messageId);
+  const choice = await avsChatGPTChoice();
+  const key = `${choice.voice}|${choice.format}`;
   let saved = 0;
+  let stop = false;
   const errors = [];
-  for (let i = 0; i < turns.length; i++) {
-    try {
-      await avsSaveMessage(turns[i].messageId, String(i + 1).padStart(2, '0'));
-      saved++;
-    } catch (err) {
-      errors.push(`Reply ${i + 1}: ${err.message || err}`);
-      if (/logged in|login|Open a saved chat/.test(String(err.message))) break;
+  let next = 0;
+  const worker = async () => {
+    while (!stop && next < turns.length) {
+      const i = next++;
+      const id = turns[i].messageId;
+      const suffix = String(i + 1).padStart(2, '0');
+      try {
+        const p = avsChatPlayers.get(id);
+        if (p && ((p.key === key && p.clip) || (p.loading && p.loading.key === key))) {
+          const { blob, voice, ext } = await p.load();
+          avsDownloadBlob(blob, avsFilename('chatgpt', voice, ext, suffix));
+        } else {
+          await avsSaveMessage(id, suffix);
+        }
+        saved++;
+      } catch (err) {
+        errors.push(`Reply ${i + 1}: ${err.message || err}`);
+        if (/logged in|login|Open a saved chat/.test(String(err.message))) stop = true;
+      }
     }
-  }
+  };
+  await Promise.all([worker(), worker(), worker()]);
   return { saved, total: turns.length, errors };
 }
 

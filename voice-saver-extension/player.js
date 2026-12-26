@@ -38,6 +38,18 @@ function avsToWav(buffer) {
   return new Blob([out], { type: 'audio/wav' });
 }
 
+// The type to stream a reply as: its content type if the browser can stream that, otherwise one
+// guessed from the first bytes (ADTS AAC, MP3).
+function avsStreamType(type, u8) {
+  const t = (type || '').split(';')[0].trim();
+  if (t && window.MediaSource && MediaSource.isTypeSupported(t)) return t;
+  if (u8 && u8.length > 3) {
+    if (u8[0] === 0xff && (u8[1] & 0xf6) === 0xf0) return 'audio/aac';
+    if ((u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) || (u8[0] === 0xff && (u8[1] & 0xe0) === 0xe0)) return 'audio/mpeg';
+  }
+  return null;
+}
+
 async function avsPlayableUrl(blob) {
   try {
     const ctx = new OfflineAudioContext(1, 1, 44100);
@@ -71,15 +83,31 @@ function avsCreatePlayer(opts) {
     url: null,
     loading: null,
     gen: 0, // bumped on reset so a slow load for an old voice is ignored
+    abort: null, // stops the download in progress
+    stream: null, // { ms, sb, queue, done, failed, url } while audio is streamed into the player
     dragging: false
   };
 
   // Keep ChatGPT from treating clicks here as clicks on the message.
   for (const t of ['click', 'mousedown', 'pointerdown', 'keydown']) el.addEventListener(t, (e) => e.stopPropagation());
 
+  // While streaming, the length so far (what has arrived) is shown with "…".
+  const loadedEnd = () => {
+    const b = p.audio.buffered;
+    return b && b.length ? b.end(b.length - 1) : 0;
+  };
   const showTime = () => {
     const d = p.audio.duration;
-    p.time.textContent = isFinite(d) ? `${avsFmtTime(p.audio.currentTime)} / ${avsFmtTime(d)}` : avsFmtTime(p.audio.currentTime);
+    if (isFinite(d)) p.time.textContent = `${avsFmtTime(p.audio.currentTime)} / ${avsFmtTime(d)}`;
+    else if (p.stream) p.time.textContent = `${avsFmtTime(p.audio.currentTime)} / ${avsFmtTime(loadedEnd())}…`;
+    else p.time.textContent = avsFmtTime(p.audio.currentTime);
+  };
+  // The scrub bar covers the whole reply once it's loaded, and what has arrived until then.
+  const updateSeek = () => {
+    const d = p.audio.duration;
+    const max = isFinite(d) ? d : loadedEnd();
+    p.seek.max = max;
+    p.seek.disabled = !(max > 0);
   };
   const setPlaying = (on) => {
     p.playBtn.innerHTML = on ? AVS_ICONS.pause : AVS_ICONS.play;
@@ -87,11 +115,12 @@ function avsCreatePlayer(opts) {
     el.classList.toggle('avs-on', on);
   };
 
-  p.audio.addEventListener('loadedmetadata', () => {
-    p.seek.max = isFinite(p.audio.duration) ? p.audio.duration : 0;
-    p.seek.disabled = !isFinite(p.audio.duration);
-    showTime();
-  });
+  for (const t of ['loadedmetadata', 'durationchange', 'progress']) {
+    p.audio.addEventListener(t, () => {
+      updateSeek();
+      if (!p.audio.paused || p.clip) showTime();
+    });
+  }
   p.audio.addEventListener('timeupdate', () => {
     if (!p.dragging) p.seek.value = p.audio.currentTime;
     showTime();
@@ -106,11 +135,67 @@ function avsCreatePlayer(opts) {
 
   p.seek.addEventListener('input', () => {
     p.dragging = true;
-    p.time.textContent = `${avsFmtTime(+p.seek.value)} / ${avsFmtTime(p.audio.duration)}`;
+    const d = p.audio.duration;
+    p.time.textContent = `${avsFmtTime(+p.seek.value)} / ${avsFmtTime(isFinite(d) ? d : loadedEnd())}`;
   });
   p.seek.addEventListener('change', () => {
     p.audio.currentTime = +p.seek.value;
     p.dragging = false;
+  });
+
+  // ---- Streaming: play audio while it is still arriving ----
+  // The site's script hands over each piece as it arrives; the player feeds them to the audio
+  // element through MediaSource, so playback can start after the first piece instead of the last.
+
+  const pump = () => {
+    const st = p.stream;
+    if (!st || !st.sb || st.sb.updating || st.failed) return;
+    try {
+      if (st.queue.length) {
+        const parts = st.queue.splice(0);
+        const total = parts.reduce((n, u) => n + u.byteLength, 0);
+        const buf = new Uint8Array(total);
+        let o = 0;
+        for (const u of parts) { buf.set(u, o); o += u.byteLength; }
+        st.sb.appendBuffer(buf);
+      } else if (st.done && st.ms.readyState === 'open') {
+        st.ms.endOfStream();
+      }
+    } catch {
+      st.failed = true; // the finished file is used instead once it's complete
+    }
+  };
+
+  const startStream = (type) => {
+    const ms = new MediaSource();
+    const st = { ms, sb: null, queue: [], done: false, failed: false, url: URL.createObjectURL(ms) };
+    p.stream = st;
+    ms.addEventListener('sourceopen', () => {
+      if (p.stream !== st) return;
+      try {
+        st.sb = ms.addSourceBuffer(type);
+        try { st.sb.mode = 'sequence'; } catch {}
+        st.sb.addEventListener('updateend', pump);
+        st.sb.addEventListener('error', () => { st.failed = true; });
+        pump();
+      } catch {
+        st.failed = true;
+      }
+    }, { once: true });
+    p.audio.src = st.url;
+  };
+
+  const stopStream = () => {
+    const st = p.stream;
+    if (!st) return;
+    p.stream = null;
+    URL.revokeObjectURL(st.url);
+  };
+
+  // Resolves once there is something to play (the first streamed piece, or the finished file).
+  p.whenPlayable = () => new Promise((resolve) => {
+    if (p.audio.readyState >= 3) return resolve();
+    p.audio.addEventListener('canplay', resolve, { once: true });
   });
 
   // Gets the audio for the voice picked right now (reuses it if nothing changed).
@@ -120,15 +205,48 @@ function avsCreatePlayer(opts) {
     if (p.key === key && p.clip) return p.clip;
     if (p.loading && p.loading.key === key) return p.loading.promise;
     const gen = p.gen;
+    const ctrl = new AbortController();
+    p.abort = ctrl;
+    let received = 0;
+    let streaming = false;
+    const chunk = (u8, type) => {
+      if (p.gen !== gen) return;
+      received += u8.byteLength;
+      if (received === u8.byteLength) { // the first piece: decide whether it can be streamed
+        const t = avsStreamType(type, u8);
+        if (t) { startStream(t); streaming = true; }
+      }
+      if (streaming && p.stream) { p.stream.queue.push(u8); pump(); }
+      if (p.audio.paused && !p.dragging) p.time.textContent = `Loading ${Math.round(received / 1000)} KB…`;
+    };
     const promise = (async () => {
-      const clip = await opts.fetch(choice, { status: (text) => { p.time.textContent = text; } });
-      const url = await avsPlayableUrl(clip.blob);
-      if (p.gen !== gen) { URL.revokeObjectURL(url); return clip; } // voice changed while loading
-      if (p.url) URL.revokeObjectURL(p.url);
+      const clip = await opts.fetch(choice, {
+        status: (text) => { p.time.textContent = text; },
+        chunk,
+        signal: ctrl.signal
+      });
+      if (p.gen !== gen) return clip; // voice changed while loading
+      const st = p.stream;
+      if (streaming && st && !st.failed) {
+        // Already playing from the stream: just mark the end so the full length is known.
+        st.done = true;
+        pump();
+      } else {
+        // Not streamed (or streaming failed): play the finished file, from where playback was.
+        const at = p.audio.currentTime;
+        const wasPlaying = !p.audio.paused;
+        const url = await avsPlayableUrl(clip.blob);
+        if (p.gen !== gen) { URL.revokeObjectURL(url); return clip; }
+        stopStream();
+        if (p.url) URL.revokeObjectURL(p.url);
+        p.url = url;
+        p.audio.src = url;
+        if (at) p.audio.currentTime = at;
+        if (wasPlaying) p.audio.play().catch(() => {});
+      }
       p.key = key;
       p.clip = clip;
-      p.url = url;
-      p.audio.src = url;
+      showTime();
       return clip;
     })();
     p.loading = { key, promise };
@@ -147,6 +265,9 @@ function avsCreatePlayer(opts) {
   // Forget loaded audio (after a voice or file-type change).
   p.reset = () => {
     p.gen++;
+    if (p.abort) p.abort.abort();
+    p.abort = null;
+    stopStream();
     p.loading = null;
     el.classList.remove('avs-loading');
     p.audio.pause();
@@ -162,25 +283,39 @@ function avsCreatePlayer(opts) {
   };
 
   p.playBtn.addEventListener('click', async () => {
-    if (p.clip && !p.audio.paused) return p.audio.pause();
+    if (!p.audio.paused) return p.audio.pause();
     if (!avsExtensionAlive()) return avsToast(AVS_RELOAD_MSG, true);
     // Pressed again while Claude is still being recorded: finish with what we have.
     if (p.loading && opts.finish) return opts.finish();
     try {
       const fresh = !p.clip;
-      const clip = await p.load();
-      if (fresh && clip.heard) {
+      const loading = p.load();
+      // Start as soon as there's something to play; the rest keeps arriving while it plays.
+      const first = await Promise.race([loading.then((clip) => ({ clip })), p.whenPlayable().then(() => ({}))]);
+      if (first.clip && fresh && first.clip.heard) {
         return avsToast('Recorded. Press play to hear it again, scrub, or download.');
       }
+      if (!first.clip) loading.catch((err) => avsToast(err.message || String(err), true));
       await p.audio.play();
     } catch (err) {
       if (err && err.name === 'NotAllowedError') avsToast('Ready — press play again.');
-      else avsToast(err.message || String(err), true);
+      else if (!(err && err.name === 'AbortError')) avsToast(err.message || String(err), true);
     }
   });
 
+  // Resting the pointer on the bar starts loading, so audio is often ready when play is pressed.
+  if (opts.prefetch) {
+    let hover = null;
+    el.addEventListener('pointerenter', () => {
+      hover = setTimeout(() => {
+        if (!p.clip && !p.loading && avsExtensionAlive()) p.load().catch(() => {});
+      }, 400);
+    });
+    el.addEventListener('pointerleave', () => clearTimeout(hover));
+  }
+
   p.dlBtn.addEventListener('click', async () => {
-    if (el.classList.contains('avs-loading')) return avsToast('Still recording. Press the play button to finish early.');
+    if (el.classList.contains('avs-loading') && opts.finish) return avsToast('Still recording. Press the play button to finish early.');
     if (!avsExtensionAlive()) return avsToast(AVS_RELOAD_MSG, true);
     try {
       const { blob, voice, ext } = await p.load();

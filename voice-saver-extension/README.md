@@ -19,11 +19,22 @@ Files go to your normal Downloads folder, named like `chatgpt-ember-2026-09-26_1
 - The player's voice picker and the popup's voice picker are one setting. Change either and all players
   and the popup switch to that voice. Play and Download always use it, whatever voice ChatGPT itself is
   set to.
-- Only one reply plays at a time. Audio is fetched the first time you press play or download, then reused
-  until you change the voice or file type.
+- Only one reply plays at a time.
+- **Playback starts right away:** ChatGPT makes the audio as it goes, and the player starts as soon as
+  the first piece arrives instead of waiting for the whole file. While the rest is still arriving, the
+  scrub bar covers what has loaded so far (the time shows as `0:12 / 0:34…`). Once it's all in, it
+  covers the whole reply.
+- **Resting the pointer on a bar starts loading that reply**, so it's often ready by the time you press
+  play or download.
+- **Download:** after you've played a reply (or while it's playing), Download reuses the same audio and
+  saves at once. If you press Download first, the bar shows how much has loaded, and the file saves
+  when ChatGPT has finished making the audio. For a long reply that can still take a while, because
+  ChatGPT makes it at its own speed.
+- Audio is kept until you change the voice or file type. Changing either stops any download in
+  progress.
 - Pick the **File type** (AAC or MP3) for downloads in the popup.
-- **Save every reply in this chat** in the popup downloads every reply at once, numbered in order. Chrome
-  may ask once to allow multiple downloads.
+- **Save every reply in this chat** in the popup downloads every reply, three at a time, numbered in
+  order, reusing any reply already loaded. Chrome may ask once to allow multiple downloads.
 - The voice list is loaded from ChatGPT when it can be. **Custom…** in the popup lets you type any other
   voice name, and it then shows up in the players too.
 - This only works in saved chats. Temporary chats can't be read aloud.

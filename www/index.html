@@ -1470,8 +1470,10 @@
     background: none;
     color: var(--shell-text);
   }
-  #confirm-ok { background: var(--accent); border-color: var(--accent) !important; color: var(--on-accent) !important; font-weight: 600; }
-  #confirm-ok.danger { background: var(--danger); border-color: var(--danger) !important; color: #fff !important; }
+  /* (#confirm-actions in front: "#confirm-actions button" above clears the background, and as the more specific
+     rule it won, leaving white text on no fill) */
+  #confirm-actions #confirm-ok { background: var(--accent); border-color: var(--accent) !important; color: var(--on-accent) !important; font-weight: 600; }
+  #confirm-actions #confirm-ok.danger { background: var(--danger); border-color: var(--danger) !important; color: #fff !important; }
   #paste-title-row {
     display: none;
     align-items: center;

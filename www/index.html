@@ -1160,6 +1160,8 @@
     font-family: var(--font-ui);
   }
   #sync-token:focus { outline: none; border-color: var(--teal); }
+  /* typed as text (so iPhone doesn't offer a saved password in its place) but shown as dots */
+  #sync-token { -webkit-text-security: disc; }
   .sync-row button:not(.switch) {
     background: none;
     border: 1px solid var(--shell-border);
@@ -1174,7 +1176,8 @@
   .sync-row button:hover { border-color: var(--accent-dim); }
   .sync-detail { font-size: 0.78rem; line-height: 1.5; margin: 10px 0; color: var(--shell-text); }
   .sync-detail.error { color: var(--danger); }
-  .sync-actions { display: flex; gap: 8px; }
+  .sync-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sync-tip { display: block; margin-top: 10px; color: var(--shell-text-dim); line-height: 1.45; }
   #details-panel { max-height: 100%; overflow-y: auto; }
   #details-modal { padding-top: calc(20px + env(safe-area-inset-top, 0px)); padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
   #details-panel h2 { margin-bottom: 2px; }
@@ -2870,15 +2873,17 @@
         <div class="set-item set-stack">
           <small>Keeps songs the same on your iPhone and Mac through a private GitHub Gist. Use the same GitHub token on each device.</small>
           <div id="sync-connect">
-            <input id="sync-token" type="password" placeholder="Paste GitHub token" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <input id="sync-token" type="text" placeholder="Paste GitHub token" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true">
             <button id="sync-connect-btn">Connect</button>
           </div>
           <div id="sync-connected" hidden>
             <p id="sync-detail" class="sync-detail"></p>
             <div class="sync-actions">
               <button id="sync-now-btn">Sync now</button>
+              <button id="sync-copy-btn" title="Copy this device's token to paste on your other device">Copy Token</button>
               <button id="sync-disconnect-btn">Disconnect</button>
             </div>
+            <small class="sync-tip">Setting up another device? Tap Copy Token here and paste it there. Regenerating or deleting this token on GitHub stops it working on every device.</small>
           </div>
         </div>
       </details>
@@ -6985,7 +6990,7 @@
   }
 
   document.getElementById("sync-connect-btn").addEventListener("click", function () {
-    var t = document.getElementById("sync-token").value.trim();
+    var t = document.getElementById("sync-token").value.replace(/\s+/g, "");   // a pasted token can pick up spaces or line breaks
     if (!t) { document.getElementById("sync-token").focus(); return; }
     sync.token = t; sync.gistId = ""; sync.lastSync = 0;
     saveSync();
@@ -6993,6 +6998,9 @@
     syncNow();
   });
   document.getElementById("sync-now-btn").addEventListener("click", function () { syncNow(); });
+  // the same token goes on every device: copying it from one that works means never going back to GitHub,
+  // where regenerating or deleting it is what stops it on every device
+  document.getElementById("sync-copy-btn").addEventListener("click", function () { if (sync.token) copyText(sync.token, this); });
   document.getElementById("sync-disconnect-btn").addEventListener("click", function () {
     askConfirm("Stop syncing on this device? Your songs stay on this device and in your Gist.", "Disconnect", false, function () {
       sync.token = ""; sync.gistId = ""; sync.lastSync = 0;

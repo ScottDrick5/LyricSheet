@@ -216,5 +216,6 @@ class LyricBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(MusicControlPlugin())
         bridge?.registerPluginInstance(BackupPlugin())
+        bridge?.registerPluginInstance(AppActionsPlugin())
     }
 }

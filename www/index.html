@@ -2199,6 +2199,27 @@
     #memo-modal { align-items: flex-end; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
     #memo-panel { max-width: none; max-height: 85%; }
   }
+  /* Recording mode: just the words, large, nothing to hit by mistake */
+  #booth {
+    position: fixed; inset: 0; z-index: 65; background: var(--paper); color: var(--ink);
+    display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px);
+  }
+  #booth[hidden] { display: none; }
+  .booth-bar { display: flex; gap: 8px; padding: 10px 14px; }
+  .booth-bar .booth-gap { flex: 1; }
+  .booth-bar button {
+    min-width: 44px; height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid var(--accent-dim);
+    background: none; color: var(--accent); font-family: var(--font-ui); font-size: 0.95rem; font-weight: 600; cursor: pointer;
+  }
+  .booth-bar button:disabled { opacity: 0.35; cursor: default; }
+  #booth-scroll {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    padding: 6px 20px calc(45vh + env(safe-area-inset-bottom, 0px));
+  }
+  #booth-title, #booth-meta, #booth-lines { max-width: 900px; margin-left: auto; margin-right: auto; }
+  #booth-title { font-family: var(--font-lyric); font-weight: 600; font-size: 1.5rem; margin-top: 0; margin-bottom: 4px; }
+  #booth-meta { font-family: var(--font-ui); font-size: 0.85rem; color: var(--ink-dim); margin-top: 0; margin-bottom: 18px; }
+  #booth #booth-lines { font-family: var(--font-lyric); line-height: 1.45; outline: none; min-height: 0; white-space: pre-wrap; overflow-wrap: break-word; }
   #echo-modal { position: fixed; inset: 0; z-index: 57; background: var(--overlay); display: none; align-items: center; justify-content: center; padding: 20px; }
   #echo-modal.open { display: flex; }
   #echo-panel {
@@ -2979,6 +3000,7 @@
     <button id="more-unused" class="more-row">Unused Lyrics</button>
     <button id="more-echoes" class="more-row">Repeated Lines</button>
     <button id="more-memos" class="more-row">Voice Memos</button>
+    <button id="more-booth" class="more-row">Recording Mode</button>
     <div id="more-tools"></div>
     <button id="more-customize" class="more-row">Customize Top Bar…</button>
     <button id="more-delete" class="more-row more-danger">Delete Song</button>
@@ -3028,6 +3050,20 @@
       </div>
     </div>
     <button id="memo-done">Done</button>
+  </div>
+</div>
+
+<div id="booth" role="dialog" aria-modal="true" aria-label="Recording mode" hidden>
+  <div class="booth-bar">
+    <button id="booth-done">Done</button>
+    <span class="booth-gap"></span>
+    <button id="booth-smaller" aria-label="Smaller text">A−</button>
+    <button id="booth-bigger" aria-label="Bigger text">A+</button>
+  </div>
+  <div id="booth-scroll">
+    <h1 id="booth-title"></h1>
+    <p id="booth-meta"></p>
+    <div id="booth-lines" class="read-editor pv-sheet"></div>
   </div>
 </div>
 
@@ -4667,6 +4703,13 @@
     shareBtn.title = note ? "Send this note to someone" : "Send these lyrics to someone";
     shareBtn.addEventListener("click", function () { shareSong(song, shareBtn); });
     if (!note) bar.appendChild(rhymeToggles());
+    var boothBtn = document.createElement("button");
+    boothBtn.className = "read-copy read-booth";
+    boothBtn.innerHTML = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    boothBtn.setAttribute("aria-label", "Recording mode");
+    boothBtn.title = "Recording mode: large text, screen stays on";
+    boothBtn.addEventListener("click", function () { openBooth(); });
+    bar.appendChild(boothBtn);
     bar.appendChild(shareBtn);
     if (hint) bar.appendChild(hint);
     canvas.appendChild(bar);
@@ -8162,6 +8205,78 @@
   memoModal.addEventListener("click", function (e) { if (e.target === memoModal && !(rec.mr && rec.mr.state === "recording")) leaveRecorder(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && memoModal.classList.contains("open")) leaveRecorder(false); });
 
+  // ---------- Recording mode ----------
+  // The words only, large, for reading while you record: nothing can be edited and the screen stays on.
+  var booth = document.getElementById("booth"), BOOTH_MIN = 18, BOOTH_MAX = 56, wakeLock = null;
+  function boothSize() { return Math.max(BOOTH_MIN, Math.min(BOOTH_MAX, settings.boothSize || 28)); }
+  function applyBoothSize() {
+    var lines = document.getElementById("booth-lines");
+    lines.style.fontSize = boothSize() + "px";
+    lines.style.setProperty("--lyric-px", boothSize() + "px");
+    document.getElementById("booth-smaller").disabled = boothSize() <= BOOTH_MIN;
+    document.getElementById("booth-bigger").disabled = boothSize() >= BOOTH_MAX;
+  }
+  function nativeCall(method, args) {
+    var cap = window.Capacitor;
+    if (!(cap && cap.isNativePlatform && cap.isNativePlatform() && cap.nativePromise)) return null;
+    return cap.nativePromise("AppActions", method, args || {});
+  }
+  function keepAwake(on) {
+    var native = nativeCall("keepAwake", { on: on });
+    if (native) { native.catch(function () {}); return; }
+    if (!on) { if (wakeLock) wakeLock.release().catch(function () {}); wakeLock = null; return; }
+    if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (l) {
+      if (booth.hidden) l.release().catch(function () {}); else wakeLock = l;
+    }, function () {});
+  }
+  function openBooth() {
+    var song = getActiveSong();
+    if (!song) return;
+    flushReadSync();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // no keyboard
+    document.getElementById("booth-title").textContent = song.title || untitled(song);
+    var meta = [];
+    if (song.bpm) meta.push(song.bpm + " BPM");
+    if (song.key && song.key !== "\u2014") meta.push(song.key);
+    if (song.timeSig) meta.push(song.timeSig);
+    document.getElementById("booth-meta").textContent = meta.join(" \u00B7 ");
+    var lines = document.getElementById("booth-lines");
+    lines.innerHTML = "";
+    sectionsAsLines(song).forEach(function (l) { lines.appendChild(readLineEl(l.text, l.runs)); });
+    applyBoothSize();
+    booth.hidden = false;
+    document.getElementById("booth-scroll").scrollTop = 0;
+    keepAwake(true);
+  }
+  function closeBooth() { if (booth.hidden) return; booth.hidden = true; keepAwake(false); }
+  function stepBooth(d) { settings.boothSize = boothSize() + d; settings.boothSize = boothSize(); persistSettings(); applyBoothSize(); }
+  document.getElementById("booth-done").addEventListener("click", closeBooth);
+  document.getElementById("booth-smaller").addEventListener("click", function () { stepBooth(-4); });
+  document.getElementById("booth-bigger").addEventListener("click", function () { stepBooth(4); });
+  document.getElementById("more-booth").addEventListener("click", function () { closeMorePanel(); openBooth(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeBooth(); });
+  // the browser drops a screen lock when the app is left; take it again on the way back
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && !booth.hidden) keepAwake(true); });
+
+  // ---------- fast capture ----------
+  // "New Song" from the Home Screen icon, or a lyricsheet://new link (Shortcuts, Action button, Back Tap)
+  var launchReady = false;
+  function captureNewSong() {
+    closeBooth();
+    if (moreModal.classList.contains("open")) closeMorePanel();
+    Array.prototype.forEach.call(document.querySelectorAll('[aria-modal="true"].open'), function (m) { m.classList.remove("open"); });
+    nav.folder = "all";   // a song, whatever list was open
+    var cur = getActiveSong();
+    if (cur && isBlankSong(cur) && !isNote(cur)) openSong(cur.id);   // already on an empty sheet: use it
+    else document.getElementById("new-song-btn").click();
+    closeSidebar();
+  }
+  window.lyricLaunch = function () {
+    if (!launchReady) return;   // it asks again once the songs have loaded
+    var native = nativeCall("takeNewSong");
+    if (native) native.then(function (r) { if (r && r.pending) captureNewSong(); }, function () {});
+  };
+
   // ---------- where a phrase appears across the catalog ----------
   // Words compared loosely: case, curly quotes and punctuation don't matter.
   function phraseKey(t) {
@@ -10446,6 +10561,8 @@
     if (got[0] || got[1]) renderAll();
   }).then(function () {
     bigReady = true;
+    launchReady = true;
+    window.lyricLaunch();
     if (bigPending[STORAGE_KEY]) persistSongs(true);
     if (bigPending[TRASH_KEY]) saveTrash();
     bigPending = {};

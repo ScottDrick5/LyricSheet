@@ -16,3 +16,12 @@ The whole app is `www/index.html`. The `ios/` folder is the native wrapper that 
 ## Updating the app later
 Replace `www/index.html` with the new version and build again (or push to GitHub). If you install with the
 same bundle ID (`com.lyricsheet.prototype`), your songs carry over.
+
+## Tests
+Browser tests in `tests/` open `www/index.html` in Chromium at iPhone size and check the main features
+(the sheet, pins, unused lyrics, status, phrase lookup, spelling, sync, voice memos, Notes import…).
+They run on GitHub for every push to a branch (the **Tests** check on a pull request). To run them yourself:
+
+    npm ci
+    npx playwright install chromium
+    npm test

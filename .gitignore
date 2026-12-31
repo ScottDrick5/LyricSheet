@@ -1,0 +1,4 @@
+node_modules/
+# Playwright test output
+test-results/
+playwright-report/

@@ -24,6 +24,28 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Lyric Sheet records voice memos so you can hum or sing how a line goes.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.lyricsheet.prototype</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>lyricsheet</string>
+			</array>
+		</dict>
+	</array>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>new-song</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>New Song</string>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeCompose</string>
+		</dict>
+	</array>
 	<key>NSAppleMusicUsageDescription</key>
 	<string>Lyric Sheet shows what's playing in the Music app and lets you play, pause and skip songs while you write.</string>
 	<key>LSRequiresIPhoneOS</key>

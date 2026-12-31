@@ -1,0 +1,25 @@
+name: Tests
+# The browser tests in tests/ (npm test) on every push to a branch other than main, so a pull request
+# shows whether the app still does what they check. main only gets changes through pull requests.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+        env:
+          CI: "1"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results
+          path: test-results

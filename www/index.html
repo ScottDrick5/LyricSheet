@@ -2645,6 +2645,29 @@
     .read-toolbar .read-hint { flex-basis: 100%; }
     .read-toolbar .rhyme-toggles { margin-left: auto; }
   }
+  /* each switch on the sheet has its icon with its name under it */
+  #canvas .read-toolbar button, #canvas .rhyme-toggles button {
+    flex-direction: column; justify-content: center; gap: 3px;
+    width: 68px; height: 60px !important; min-height: 60px !important; padding: 0 !important;
+  }
+  .tool-icon { display: flex; align-items: center; justify-content: center; height: 20px; }
+  .tool-icon svg { flex: none; }
+  .tool-name { white-space: pre-line; text-align: center; font-size: 11px; font-weight: 600; line-height: 1.15; letter-spacing: 0; }
+  @media (max-width: 640px) {
+    /* phones: all five in one row, sharing the width */
+    #canvas .read-toolbar .rhyme-toggles { display: contents; }
+    #canvas .read-toolbar { gap: 4px !important; }
+    #canvas .read-toolbar button { flex: 0 0 min(68px, calc((100% - 16px) / 5)); width: auto; min-width: 0 !important; }
+  }
+  @media (max-width: 340px) { .tool-name { font-size: 10px; } }
+  /* a one-time tip pointing at a button */
+  #coach {
+    position: fixed; z-index: 58; width: 240px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px;
+    background: #2b2a27; color: #fff; font: 14px/1.4 var(--font-ui); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  }
+  #coach[hidden] { display: none; }
+  #coach-arrow { position: absolute; top: -6px; width: 12px; height: 12px; background: #2b2a27; transform: rotate(45deg); }
+  #coach button { display: block; margin: 6px 0 0 auto; border: none; background: none; color: #fff; font: inherit; font-weight: 700; cursor: pointer; padding: 4px 0; }
   .backup-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   /* Import from Apple Notes */
   #notes-modal { position: fixed; inset: 0; background: var(--overlay); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 57; }
@@ -3150,6 +3173,11 @@
   </div>
 </div>
 
+<div id="coach" role="status" hidden>
+  <span id="coach-arrow"></span>Tap <b>Rhymes</b> to see rhymes for the word you’re on.
+  <button id="coach-ok">Got It</button>
+</div>
+
 <div id="fold-dock" hidden>
   <button id="fold-memo">Record Voice Memo</button>
   <button id="fold-booth">Recording Mode</button>
@@ -3391,50 +3419,34 @@
       versions: []
     };
   }
-  // A first-time user starts with a song whose lyrics are the tips (with real formatting as examples).
+  // A first-time user starts with a short song that shows what the app does: short lines (none wraps on a
+  // phone), one thing per section, and four rhyming lines so the letters and counts make sense at a glance.
   // It's an ordinary song they can edit or delete.
   function makeWelcomeSong() {
     var song = newSong();
-    song.title = "Welcome to Lyric Sheet";
+    song.title = "Welcome";
     function sec(type, lines) { return { id: newSectionId(), type: type, note: "", lines: lines }; }
-    var chorus = sec("Chorus", [
-      "Select words to make them bold, bigger or highlighted",
-      "Select a section name, then tap Swap to change it",
-      "Tap the round pencil button to start a new song"
-    ]);
-    // show what formatting looks like, on the words that describe it
-    var l = chorus.lines[0];
-    function at(word) { return l.indexOf(word); }
-    chorus.fmt = [[
-      [at("bold"), at("bold") + 4, 1, "b"],
-      [at("bigger"), at("bigger") + 6, 1.35],
-      [at("highlighted"), at("highlighted") + 11, 1, "", "yellow"]
-    ], null, null];
+    var write = ["Just start typing", "Type Chorus to add a section", "Tap the title to rename it"];
+    var record = ["Tap \u2026 to save a voice memo", "Tap \u2026 for Recording Mode"];
+    var tryIt = ["Type your first line below", "Tap Rhymes for ideas", "Tap the pencil for a new song"];
     song.sections = [
-      sec("Verse", [
-        "Just start typing: the whole page is yours",
-        "Start a section by typing its name, like Chorus or [Verse 2]",
-        "Tap the title at the top of a song to name it or change it"
-      ]),
-      chorus,
-      sec("Bridge", [
-        "Tap \u2039 All Songs to see your songs and folders",
-        "On iPhone, swipe in from the left edge to go back",
-        "Tap \u2026 for BPM, key, version history and more",
-        "Tap ABC or the colored Aa to see how your lines rhyme"
-      ]),
-      sec("Outro", [
-        "This song is just a guide: delete it whenever you like",
-        "(Deleted songs wait 30 days in Recently Deleted)"
-      ])
+      sec("Write", write),
+      sec("Rhyme", ["I wrote it down at night", "and read it in the light", "The words began to flow", "I let the whole room know"]),
+      sec("Record", record),
+      sec("Try It", tryIt)
     ];
+    song.tips = write.concat(record, tryIt);   // instructions, not lyrics: no rhyme letters or syllable counts
     return song;
+  }
+  function isTipLine(text) {
+    var song = getActiveSong();
+    return !!(song && song.tips && song.tips.indexOf(text.trim()) >= 0);
   }
 
   // Settings > Welcome song: open it, or add a fresh copy if it's gone
   function showWelcomeSong() {
     var song = state.songs.filter(function (s) { return s.id === settings.welcomeId; })[0];
-    if (!song) {
+    if (!song || !song.tips) {   // gone, or the old wordy one (which is left as it is): add the current one
       song = makeWelcomeSong();
       state.songs.push(song);
       settings.welcomeId = song.id;
@@ -4959,6 +4971,7 @@
     var shareBtn = document.createElement("button");
     shareBtn.className = "read-copy read-share";
     shareBtn.innerHTML = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 12.5V2.8M6.6 6.1L10 2.7l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 8.5H5.4c-.8 0-1.4.6-1.4 1.4v6.2c0 .8.6 1.4 1.4 1.4h9.2c.8 0 1.4-.6 1.4-1.4V9.9c0-.8-.6-1.4-1.4-1.4H13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+    shareBtn.innerHTML = '<span class="tool-icon">' + shareBtn.innerHTML + '</span><span class="tool-name">Share\n' + (note ? "Note" : "Song") + '</span>';
     shareBtn.setAttribute("aria-label", "Share");
     shareBtn.title = note ? "Send this note to someone" : "Send these lyrics to someone";
     shareBtn.addEventListener("click", function () { shareSong(song, shareBtn); });
@@ -4966,6 +4979,7 @@
     var boothBtn = document.createElement("button");
     boothBtn.className = "read-copy read-booth";
     boothBtn.innerHTML = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    boothBtn.innerHTML = '<span class="tool-icon">' + boothBtn.innerHTML + '</span><span class="tool-name">Recording\nMode</span>';
     boothBtn.setAttribute("aria-label", "Recording mode");
     boothBtn.title = "Recording mode: large text, screen stays on";
     boothBtn.addEventListener("click", function () { openBooth(); });
@@ -8531,6 +8545,33 @@
     document.getElementById("fold-booth").addEventListener("click", function () { openBooth(); });
   })();
 
+  // ---------- one-time tip: shown the first time you write, pointing at Rhymes ----------
+  (function () {
+    var tip = document.getElementById("coach"), btn = document.getElementById("rhymes-btn");
+    function done() {
+      tip.hidden = true;
+      if (settings.tipRhymes) return;
+      settings.tipRhymes = true;
+      persistSettings();
+    }
+    function show() {
+      if (settings.tipRhymes || !tip.hidden || !rhymeFinderOn() || rhymeBarOn() || !editingLyrics() || !btn.offsetParent) return;
+      var r = btn.getBoundingClientRect(), w = 240;
+      var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+      tip.style.left = left + "px";
+      tip.style.top = (r.bottom + 12) + "px";
+      document.getElementById("coach-arrow").style.left = (r.left + r.width / 2 - left - 6) + "px";
+      tip.hidden = false;
+    }
+    document.addEventListener("focusin", function () { setTimeout(show, 400); });   // (after the keyboard has come up)
+    onPress(document.getElementById("coach-ok"), done);
+    btn.addEventListener("touchstart", done, { passive: true });
+    btn.addEventListener("mousedown", done);
+    document.addEventListener("click", function (e) {   // went somewhere else: hide it for now
+      if (!tip.contains(e.target) && !e.target.closest("#canvas")) tip.hidden = true;
+    });
+  })();
+
   // ---------- Recording mode ----------
   // The words only, large, for reading while you record: nothing can be edited and the screen stays on.
   var booth = document.getElementById("booth"), BOOTH_MIN = 18, BOOTH_MAX = 56, wakeLock = null;
@@ -10576,7 +10617,7 @@
     Array.prototype.forEach.call(ed.childNodes, function (d) {
       if (d.nodeType !== 1 || d === ed.firstElementChild) return;   // (not the title)
       var t = d.textContent;
-      if (!t.trim() || detectHeader(t)) return;
+      if (!t.trim() || detectHeader(t) || isTipLine(t)) return;
       var n = countSyllablesInLine(t);
       if (n) html += '<span class="syl-n" style="top:' + Math.round(d.getBoundingClientRect().top - top0) + "px;height:" + lh + "px;line-height:" + lh + 'px">' + n + "</span>";
     });
@@ -10632,7 +10673,8 @@
       sheet.appendChild(gutter);
     }
     var lh = parseFloat(getComputedStyle(ed).lineHeight) || 24;
-    var divs = Array.prototype.filter.call(ed.childNodes, function (n) { return n.nodeType === 1; }).slice(1);   // (not the title)
+    var divs = Array.prototype.filter.call(ed.childNodes, function (n) { return n.nodeType === 1; }).slice(1)   // (not the title)
+      .filter(function (d) { return !isTipLine(d.textContent); });
     var groups = letterGroups(divs, function (d) { return d.textContent; });
     var result = analyzeRhymes(rhymeDict, groups.map(function (g) { return g.map(function (d) { return d.textContent; }); }));
     var html = "", colors = {}, boxHtml = "", sounds = rhymeColorsOn() && rhymeStyle() === "sounds";
@@ -10723,11 +10765,11 @@
     var box = document.createElement("div");
     box.className = "rhyme-toggles";
     box.innerHTML =
-      '<button class="rt-letters" aria-pressed="' + rhymeLettersOn() + '" aria-label="Rhyme letters" title="Rhyme letters (A, B, C… beside each line)">ABC</button>' +
-      (lettersOnly ? "" : '<button class="rt-colors" aria-pressed="' + rhymeColorsOn() + '" aria-label="Rhyme colors" title="Rhyme colors (color the rhyming words)">' +
+      '<button class="rt-letters" aria-pressed="' + rhymeLettersOn() + '" aria-label="Rhyme letters" title="Rhyme letters (A, B, C… beside each line)"><span class="tool-icon">ABC</span><span class="tool-name">Label\nRhymes</span></button>' +
+      (lettersOnly ? "" : '<button class="rt-colors" aria-pressed="' + rhymeColorsOn() + '" aria-label="Rhyme colors" title="Rhyme colors (color the rhyming words)"><span class="tool-icon">' +
       '<svg viewBox="0 0 26 20" width="26" height="20" aria-hidden="true"><text x="13" y="11.5" text-anchor="middle" font-size="11.5" font-weight="700" font-family="system-ui, -apple-system, sans-serif" fill="currentColor">Aa</text>' +
-      '<rect class="rt-c1" x="2.5" y="14.5" width="6.5" height="3.2" rx="1.2"/><rect class="rt-c2" x="9.75" y="14.5" width="6.5" height="3.2" rx="1.2"/><rect class="rt-c3" x="17" y="14.5" width="6.5" height="3.2" rx="1.2"/></svg></button>' +
-      '<button class="rt-syl" aria-pressed="' + sylCountsOn() + '" aria-label="Syllable counts" title="Syllable counts beside each line">123</button>');
+      '<rect class="rt-c1" x="2.5" y="14.5" width="6.5" height="3.2" rx="1.2"/><rect class="rt-c2" x="9.75" y="14.5" width="6.5" height="3.2" rx="1.2"/><rect class="rt-c3" x="17" y="14.5" width="6.5" height="3.2" rx="1.2"/></svg></span><span class="tool-name">Color\nRhymes</span></button>' +
+      '<button class="rt-syl" aria-pressed="' + sylCountsOn() + '" aria-label="Syllable counts" title="Syllable counts beside each line"><span class="tool-icon">123</span><span class="tool-name">Count\nSyllables</span></button>');
     onPress(box, function (b) {
       if (b.classList.contains("rt-letters")) settings.rhymeLetters = !rhymeLettersOn();
       else if (b.classList.contains("rt-syl")) settings.writeSyllables = !sylCountsOn();

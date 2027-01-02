@@ -19,7 +19,7 @@ async function startApp(page, { songs = [], settings = {}, sync = null, before =
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
     localStorage.clear();
-    localStorage.setItem("lyricapp_settings_v1", JSON.stringify(Object.assign({ fontSize: 17, savedHeaders: [], welcomed: true, rhymeBar: false }, settings)));
+    localStorage.setItem("lyricapp_settings_v1", JSON.stringify(Object.assign({ fontSize: 17, savedHeaders: [], welcomed: true, rhymeBar: false, tipRhymes: true }, settings)));
     localStorage.setItem("lyricapp_songs_v1", JSON.stringify(songs));
     if (sync) localStorage.setItem("lyricapp_sync_v1", JSON.stringify(sync));
   }, { songs, settings, sync });

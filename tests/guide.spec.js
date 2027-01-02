@@ -16,7 +16,7 @@ test("the button guide lists each button with its icon, and closes", async ({ pa
   expect(errors).toEqual([]);
 });
 
-test("the welcome song offers the guide at the top; other songs don't", async ({ page }) => {
+test("the welcome song offers the guide at the top until it's been opened", async ({ page }) => {
   const errors = await startApp(page, { settings: { welcomed: false } });
   const link = page.locator("#canvas .guide-link");
   await expect(link).toBeVisible();
@@ -25,7 +25,6 @@ test("the welcome song offers the guide at the top; other songs don't", async ({
   await click(page, "#canvas .guide-link");
   await expect(page.locator("#guide-modal")).toBeVisible();
   await click(page, "#guide-done");
-  await click(page, "#new-fab");
-  await expect(link).toHaveCount(0);
+  await expect(link).toHaveCount(0);   // opened once: the link has done its job
   expect(errors).toEqual([]);
 });

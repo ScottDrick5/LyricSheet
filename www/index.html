@@ -2645,21 +2645,6 @@
     .read-toolbar .read-hint { flex-basis: 100%; }
     .read-toolbar .rhyme-toggles { margin-left: auto; }
   }
-  /* each switch on the sheet has its icon with its name under it */
-  #canvas .read-toolbar button, #canvas .rhyme-toggles button {
-    flex-direction: column; justify-content: center; gap: 3px;
-    width: 68px; height: 60px !important; min-height: 60px !important; padding: 0 !important;
-  }
-  .tool-icon { display: flex; align-items: center; justify-content: center; height: 20px; }
-  .tool-icon svg { flex: none; }
-  .tool-name { white-space: pre-line; text-align: center; font-size: 11px; font-weight: 600; line-height: 1.15; letter-spacing: 0; }
-  @media (max-width: 640px) {
-    /* phones: all five in one row, sharing the width */
-    #canvas .read-toolbar .rhyme-toggles { display: contents; }
-    #canvas .read-toolbar { gap: 4px !important; }
-    #canvas .read-toolbar button { flex: 0 0 min(68px, calc((100% - 16px) / 5)); width: auto; min-width: 0 !important; }
-  }
-  @media (max-width: 340px) { .tool-name { font-size: 10px; } }
   .guide-link {
     display: block; margin: 10px auto 2px; min-height: 40px; padding: 0 18px; border-radius: 20px; cursor: pointer;
     border: 1px solid var(--accent-dim); background: var(--tint-2); color: var(--accent); font: 600 0.9rem var(--font-ui);
@@ -5063,7 +5048,6 @@
     var shareBtn = document.createElement("button");
     shareBtn.className = "read-copy read-share";
     shareBtn.innerHTML = SHARE_ICON;
-    shareBtn.innerHTML = '<span class="tool-icon">' + shareBtn.innerHTML + '</span><span class="tool-name">Share\n' + (note ? "Note" : "Song") + '</span>';
     shareBtn.setAttribute("aria-label", "Share");
     shareBtn.title = note ? "Send this note to someone" : "Send these lyrics to someone";
     shareBtn.addEventListener("click", function () { shareSong(song, shareBtn); });
@@ -5071,7 +5055,6 @@
     var boothBtn = document.createElement("button");
     boothBtn.className = "read-copy read-booth";
     boothBtn.innerHTML = BOOTH_ICON;
-    boothBtn.innerHTML = '<span class="tool-icon">' + boothBtn.innerHTML + '</span><span class="tool-name">Recording\nMode</span>';
     boothBtn.setAttribute("aria-label", "Recording mode");
     boothBtn.title = "Recording mode: large text, screen stays on";
     boothBtn.addEventListener("click", function () { openBooth(); });
@@ -8685,7 +8668,7 @@
     }
     function colorsIcon() {
       var box = rhymeToggles();
-      return box.querySelector(".rt-colors .tool-icon").innerHTML;
+      return box.querySelector(".rt-colors").innerHTML;
     }
     function sections() {
       var android = document.body.classList.contains("platform-android");
@@ -10944,11 +10927,11 @@
     var box = document.createElement("div");
     box.className = "rhyme-toggles";
     box.innerHTML =
-      '<button class="rt-letters" aria-pressed="' + rhymeLettersOn() + '" aria-label="Rhyme letters" title="Rhyme letters (A, B, C… beside each line)"><span class="tool-icon">ABC</span><span class="tool-name">Label\nRhymes</span></button>' +
-      (lettersOnly ? "" : '<button class="rt-colors" aria-pressed="' + rhymeColorsOn() + '" aria-label="Rhyme colors" title="Rhyme colors (color the rhyming words)"><span class="tool-icon">' +
+      '<button class="rt-letters" aria-pressed="' + rhymeLettersOn() + '" aria-label="Rhyme letters" title="Rhyme letters (A, B, C… beside each line)">ABC</button>' +
+      (lettersOnly ? "" : '<button class="rt-colors" aria-pressed="' + rhymeColorsOn() + '" aria-label="Rhyme colors" title="Rhyme colors (color the rhyming words)">' +
       '<svg viewBox="0 0 26 20" width="26" height="20" aria-hidden="true"><text x="13" y="11.5" text-anchor="middle" font-size="11.5" font-weight="700" font-family="system-ui, -apple-system, sans-serif" fill="currentColor">Aa</text>' +
-      '<rect class="rt-c1" x="2.5" y="14.5" width="6.5" height="3.2" rx="1.2"/><rect class="rt-c2" x="9.75" y="14.5" width="6.5" height="3.2" rx="1.2"/><rect class="rt-c3" x="17" y="14.5" width="6.5" height="3.2" rx="1.2"/></svg></span><span class="tool-name">Color\nRhymes</span></button>' +
-      '<button class="rt-syl" aria-pressed="' + sylCountsOn() + '" aria-label="Syllable counts" title="Syllable counts beside each line"><span class="tool-icon">123</span><span class="tool-name">Count\nSyllables</span></button>');
+      '<rect class="rt-c1" x="2.5" y="14.5" width="6.5" height="3.2" rx="1.2"/><rect class="rt-c2" x="9.75" y="14.5" width="6.5" height="3.2" rx="1.2"/><rect class="rt-c3" x="17" y="14.5" width="6.5" height="3.2" rx="1.2"/></svg></button>' +
+      '<button class="rt-syl" aria-pressed="' + sylCountsOn() + '" aria-label="Syllable counts" title="Syllable counts beside each line">123</button>');
     onPress(box, function (b) {
       if (b.classList.contains("rt-letters")) settings.rhymeLetters = !rhymeLettersOn();
       else if (b.classList.contains("rt-syl")) settings.writeSyllables = !sylCountsOn();

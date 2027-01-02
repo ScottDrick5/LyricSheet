@@ -18,7 +18,7 @@
     --bg-raised: #1E2127;
     --shell-border: #30343C;
     --shell-text: #E7E4DC;
-    --shell-text-dim: #9A9CA5;
+    --shell-text-dim: #B7B9C2;
     --shell-hover: rgba(255,255,255,0.05);
     --accent: #C9A24B;
     --accent-dim: #A88B4E;
@@ -28,7 +28,7 @@
     --paper-edge: #30343C;
     --paper-shadow: 0 8px 30px rgba(0,0,0,0.35);
     --ink: #E9E4D8;
-    --ink-dim: #9C978B;
+    --ink-dim: #BCB6A9;
     --tint-1: rgba(255,255,255,0.05);
     --tint-2: rgba(255,255,255,0.09);
     --danger: #C9674E;
@@ -78,13 +78,13 @@
     --bg-raised: #0B0B0B;
     --shell-border: #232323;
     --shell-text: #E9E6DF;
-    --shell-text-dim: #8E8E8E;
+    --shell-text-dim: #B8B8B8;
     --shell-hover: rgba(255,255,255,0.06);
     --paper: #000000;
     --paper-edge: #1F1F1F;
     --paper-shadow: none;
     --ink: #EDE8DC;
-    --ink-dim: #8F8A7F;
+    --ink-dim: #BAB4A7;
     --tint-1: rgba(255,255,255,0.06);
     --tint-2: rgba(255,255,255,0.1);
     --overlay: rgba(0,0,0,0.75);
@@ -2705,6 +2705,13 @@
   .gear-btn { font-size: 20px; }
   body.classic .gear-btn { display: none !important; }
   body:not(.classic) .set-foot { display: none; }
+  /* dark and true black: grays faded further were hard to see */
+  :root[data-theme="dark"] #canvas .rhyme-toggles button, :root[data-theme="black"] #canvas .rhyme-toggles button,
+  :root[data-theme="dark"] #canvas .read-toolbar button, :root[data-theme="black"] #canvas .read-toolbar button,
+  :root[data-theme="dark"] .syl-n, :root[data-theme="black"] .syl-n { opacity: 1; }
+  :root[data-theme="dark"] .rhyme-toggles .rt-colors rect, :root[data-theme="black"] .rhyme-toggles .rt-colors rect { opacity: 0.85; }
+  :root[data-theme="dark"] .rl-letter:not(.paired), :root[data-theme="black"] .rl-letter:not(.paired) { opacity: 0.85; }
+  :root[data-theme="dark"] .undo-group button:disabled, :root[data-theme="black"] .undo-group button:disabled { opacity: 0.55 !important; }
   /* a one-time tip pointing at a button */
   #coach {
     position: fixed; z-index: 58; width: 240px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px;

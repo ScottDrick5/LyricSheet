@@ -2646,8 +2646,8 @@
     .read-toolbar .rhyme-toggles { margin-left: auto; }
   }
   .guide-link {
-    display: block; margin: 10px auto 2px; min-height: 40px; padding: 0 18px; border-radius: 20px; cursor: pointer;
-    border: 1px solid var(--accent-dim); background: var(--tint-2); color: var(--accent); font: 600 0.9rem var(--font-ui);
+    display: block; margin: 0 auto; padding: 8px 12px; border: none; background: none; cursor: pointer;
+    color: var(--accent); font: 600 0.8rem var(--font-ui);
   }
   /* Settings > Button guide */
   #guide-modal { position: fixed; inset: 0; z-index: 60; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: 20px; }
@@ -2676,6 +2676,8 @@
     #guide-panel { max-width: none; height: 100%; border: none; border-radius: 0; }
     #guide-list { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   }
+  #canvas .read-toolbar button, #canvas .rhyme-toggles button { border-color: transparent; background: none; }
+  #canvas .read-toolbar button:focus-visible { border-color: var(--accent-dim); }
   /* a one-time tip pointing at a button */
   #coach {
     position: fixed; z-index: 58; width: 240px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px;
@@ -5063,7 +5065,7 @@
     if (hint) bar.appendChild(hint);
     canvas.appendChild(bar);
     // on a welcome song, the Button Guide is offered right at the top, where a new user can't miss it
-    if (song.tips || song.title === "Welcome to Lyric Sheet") {
+    if (!settings.guideSeen && (song.tips || song.title === "Welcome to Lyric Sheet")) {
       var guideLink = document.createElement("button");
       guideLink.className = "guide-link";
       guideLink.textContent = "New here? See the Button Guide \u203A";
@@ -8726,6 +8728,8 @@
       }).join("");
       modal.hidden = false;
       list.scrollTop = 0;
+      if (!settings.guideSeen) { settings.guideSeen = true; persistSettings(); }   // found it: no more link
+      Array.prototype.forEach.call(document.querySelectorAll(".guide-link"), function (l) { l.parentNode.removeChild(l); });
     }
     function close() { modal.hidden = true; }
     document.getElementById("guide-btn").addEventListener("click", open);

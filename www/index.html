@@ -1843,7 +1843,7 @@
   @media (min-width: 721px) {
     .sidebar-hide { display: flex; }
     body.sidebar-hidden #sidebar { display: none; }
-    body.sidebar-hidden #sidebar-show { display: flex; position: fixed; top: 12px; left: 10px; z-index: 30; background: var(--bg-raised); border: 1px solid var(--shell-border); }
+    body.sidebar-hidden #sidebar-show { display: flex; position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: calc(10px + env(safe-area-inset-left, 0px)); z-index: 30; background: var(--bg-raised); border: 1px solid var(--shell-border); }
     /* room for the show-sidebar button at the top left (the Notes-style bar's own padding is !important) */
     body.sidebar-hidden #editor #meta-bar { padding-left: 58px !important; }
     body.sidebar-hidden #gallery { padding-left: 52px; }

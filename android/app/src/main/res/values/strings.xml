@@ -4,4 +4,5 @@
     <string name="title_activity_main">Lyric Sheet</string>
     <string name="package_name">com.lyricsheet.prototype</string>
     <string name="custom_url_scheme">com.lyricsheet.prototype</string>
+    <string name="shortcut_new_song">New Song</string>
 </resources>

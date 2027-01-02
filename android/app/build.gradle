@@ -51,6 +51,9 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // knowing when a foldable is half-folded
+    implementation "androidx.window:window:1.4.0"
+    implementation "androidx.window:window-java:1.4.0"
     implementation project(':capacitor-cordova-android-plugins')
 }
 

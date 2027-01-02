@@ -507,13 +507,13 @@
   .align-seg button[aria-pressed="true"] { background: rgba(201,162,75,0.18); color: var(--shell-text); }
   #canvas .read-editor, #canvas .read-title, #canvas .line-input { text-align: var(--lyric-align, left); }
   .metro-controls { display: flex; gap: 6px; }
-  .metro-controls button {
+  .metro-controls button, #tap-syl {
     height: 30px; min-width: 38px; padding: 0 10px; position: relative;
     display: flex; align-items: center; justify-content: center; gap: 6px;
     background: none; border: 1px solid var(--shell-border); border-radius: var(--radius-sm);
     color: var(--shell-text-dim); font-family: var(--font-ui); font-size: 0.8rem; font-weight: 600; cursor: pointer;
   }
-  .metro-controls button:hover { color: var(--shell-text); border-color: var(--accent-dim); }
+  .metro-controls button:hover, #tap-syl:hover { color: var(--shell-text); border-color: var(--accent-dim); }
   #metro-play .metro-ico-stop, #metro-play .metro-dot { display: none; }
   #metro-play[aria-pressed="true"] { color: var(--accent); border-color: var(--accent-dim); }
   #metro-play[aria-pressed="true"] .metro-ico-play { display: none; }
@@ -2405,7 +2405,7 @@
      Top bar, the tools under ⋯ and the Write toolbar all use the same height. */
   :root { --ctl: 36px; }
   #meta-bar button:not(.hud-icon):not(#songs-toggle):not(#gallery-back), #meta-bar .small-input, #meta-bar #bpm-input,
-  #more-tools .metro-controls button, #more-tools .align-seg button, #more-tools .font-controls button,
+  #more-tools #tap-syl, #more-tools .metro-controls button, #more-tools .align-seg button, #more-tools .font-controls button,
   #more-tools .small-input, #more-tools #undo-bar button, #more-tools #view-toggle button,
   .read-toolbar .read-copy, .rhyme-toggles button {
     height: var(--ctl) !important; min-height: var(--ctl) !important; box-sizing: border-box;
@@ -2676,9 +2676,35 @@
     #guide-panel { max-width: none; height: 100%; border: none; border-radius: 0; }
     #guide-list { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   }
-  #canvas .read-toolbar button, #canvas .rhyme-toggles button { border-color: transparent; background: none; }
-  #canvas .read-toolbar button:focus-visible { border-color: var(--accent-dim); }
-  #canvas .rhyme-toggles button[aria-pressed="true"] { background: var(--tint-2); border-radius: 10px; }   /* on: a soft highlight */
+  /* ---------- the clean look (Settings > Appearance > Classic Look brings the earlier one back) ---------- */
+  /* buttons above the lyrics: no boxes, a soft highlight on the ones that are on */
+  body:not(.classic) #canvas .read-toolbar button, body:not(.classic) #canvas .rhyme-toggles button { border-color: transparent; background: none; }
+  body:not(.classic) #canvas .read-toolbar button:focus-visible { border-color: var(--accent-dim); }
+  body:not(.classic) #canvas .rhyme-toggles button[aria-pressed="true"] { background: var(--tint-2); border-radius: 10px; }
+  /* top bar: no outlines */
+  body:not(.classic) #meta-bar #rhymes-btn, body:not(.classic) #meta-bar #hud-more,
+  body:not(.classic) #meta-bar #undo-bar, body:not(.classic) #meta-bar #undo-bar button,
+  body:not(.classic) #undo-fab, body:not(.classic) #undo-fab button { border-color: transparent !important; box-shadow: none !important; }
+  body:not(.classic) #meta-bar #hud-more, body:not(.classic) #meta-bar #undo-bar, body:not(.classic) #meta-bar #undo-bar button { background: none !important; }
+  body:not(.classic) #meta-bar #rhymes-btn[aria-pressed="false"] { background: none !important; }
+  /* the More menu: one list, with the song's settings behind Song Details */
+  body:not(.classic) .more-list { border: 1px solid var(--shell-border); border-radius: 12px; background: var(--bg); margin: 10px 0; overflow: hidden; }
+  body:not(.classic) .more-list .more-row {
+    display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 46px; margin: 0;
+    border: none; border-radius: 0; background: none; color: var(--shell-text); text-align: left;
+  }
+  body:not(.classic) .more-list .more-row[hidden] { display: none; }
+  body:not(.classic) .more-list .more-row + .more-row { border-top: 1px solid var(--shell-border); }
+  body:not(.classic) .more-list .more-row::after { content: "\203A"; color: var(--shell-text-dim); margin-left: 12px; }
+  body:not(.classic) #more-details[aria-expanded="true"]::after { transform: rotate(90deg); }
+  body:not(.classic) #more-panel:not(.details-open) #more-tools, body:not(.classic) #more-panel:not(.details-open) #more-customize { display: none; }
+  body.classic .more-list { display: contents; }
+  body.classic #more-details { display: none; }
+  /* song list: a gear in the corner instead of the wide Settings button */
+  body:not(.classic) #settings-btn { display: none; }
+  .gear-btn { font-size: 20px; }
+  body.classic .gear-btn { display: none !important; }
+  body:not(.classic) .set-foot { display: none; }
   /* a one-time tip pointing at a button */
   #coach {
     position: fixed; z-index: 58; width: 240px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px;
@@ -2752,6 +2778,7 @@
           <button class="nav-icon view-toggle" aria-label="Show as gallery" title="Show as gallery"></button>
           <button id="new-folder-btn" class="nav-icon" aria-label="New folder" title="New folder"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M2.5 5.5c0-.9.7-1.7 1.7-1.7h3.6l1.7 1.8h6.3c.9 0 1.7.8 1.7 1.7v6.9c0 .9-.8 1.7-1.7 1.7H4.2c-1 0-1.7-.8-1.7-1.7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8.3v4.6M7.7 10.6h4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
           <button class="nav-icon sidebar-hide" aria-label="Hide sidebar" title="Hide sidebar"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 3.8v12.4" stroke="currentColor" stroke-width="1.6"/><path d="M5 7.5h0.01M5 10h0.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <button class="nav-icon gear-btn" aria-label="Settings" title="Settings">⚙︎</button>
         </div>
       </div>
       <div class="search-wrap"><input id="folder-search" type="search" placeholder="Search songs and lyrics" aria-label="Search all songs" autocomplete="off"><button class="search-clear" type="button" aria-label="Clear search" title="Clear" hidden><svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
@@ -2764,6 +2791,7 @@
         <div class="nav-icons">
           <button class="nav-icon view-toggle" aria-label="Show as gallery" title="Show as gallery"></button>
           <button class="nav-icon sidebar-hide" aria-label="Hide sidebar" title="Hide sidebar"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 3.8v12.4" stroke="currentColor" stroke-width="1.6"/><path d="M5 7.5h0.01M5 10h0.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <button class="nav-icon gear-btn" aria-label="Settings" title="Settings">⚙︎</button>
         </div>
       </div>
       <div class="search-wrap"><input id="song-search" type="search" placeholder="Search songs and lyrics" aria-label="Search songs" autocomplete="off"><button class="search-clear" type="button" aria-label="Clear search" title="Clear" hidden><svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
@@ -2920,7 +2948,7 @@
       <h3>Help</h3>
       <div class="set-card">
         <div class="set-item">
-          <div class="set-text"><span>Button guide</span><small>Every button and what it does</small></div>
+          <div class="set-text"><span>Button guide</span><small data-short="What each button does">Every button and what it does</small></div>
           <button id="guide-btn" class="setting-btn">Open</button>
         </div>
       </div>
@@ -2937,8 +2965,12 @@
           </div>
         </div>
         <div class="set-item">
-          <div class="set-text"><span id="black-label">True black</span><small>Pure black when dark, for OLED screens</small></div>
+          <div class="set-text"><span id="black-label">True black</span><small data-short="For OLED screens">Pure black when dark, for OLED screens</small></div>
           <button id="black-switch" class="switch" role="switch" aria-checked="false" aria-labelledby="black-label"><span></span></button>
+        </div>
+        <div class="set-item">
+          <div class="set-text"><span id="classic-label">Classic look</span><small>The earlier style, with outlines and longer menus</small></div>
+          <button id="classic-switch" class="switch" role="switch" aria-checked="false" aria-labelledby="classic-label"><span></span></button>
         </div>
       </div>
     </section>
@@ -2947,19 +2979,19 @@
       <h3>Rhymes</h3>
       <div class="set-card">
         <div class="set-item">
-          <div class="set-text"><span id="rhymefind-label">Rhyme finder</span><small>Rhymes for the word you're on as you write</small></div>
+          <div class="set-text"><span id="rhymefind-label">Rhyme finder</span><small data-short="Suggests rhymes">Rhymes for the word you're on as you write</small></div>
           <button id="rhymefind-switch" class="switch" role="switch" aria-checked="true" aria-labelledby="rhymefind-label"><span></span></button>
         </div>
         <div class="set-item">
-          <div class="set-text"><span id="spell-label">Check spelling</span><small>Underline words that may be misspelled (tap one for fixes, or Learn it), and put apostrophes back as you type: dont → don’t</small></div>
+          <div class="set-text"><span id="spell-label">Check spelling</span><small data-short="Underlines mistakes">Underline words that may be misspelled (tap one for fixes, or Learn it), and put apostrophes back as you type: dont → don’t</small></div>
           <button id="spell-switch" class="switch" role="switch" aria-checked="true" aria-labelledby="spell-label"><span></span></button>
         </div>
         <div class="set-item">
-          <div class="set-text"><span id="rhymeletters-label">Rhyme letters</span><small>A, B, C beside each line show the rhyme scheme</small></div>
+          <div class="set-text"><span id="rhymeletters-label">Rhyme letters</span><small data-short="A, B, C by each line">A, B, C beside each line show the rhyme scheme</small></div>
           <button id="rhymeletters-switch" class="switch" role="switch" aria-checked="true" aria-labelledby="rhymeletters-label"><span></span></button>
         </div>
         <div class="set-item">
-          <div class="set-text"><span id="rhymecolors-label">Rhyme colors</span><small>Highlight the words that rhyme (in Write view)</small></div>
+          <div class="set-text"><span id="rhymecolors-label">Rhyme colors</span><small data-short="Colors rhyming words">Highlight the words that rhyme (in Write view)</small></div>
           <button id="rhymecolors-switch" class="switch" role="switch" aria-checked="true" aria-labelledby="rhymecolors-label"><span></span></button>
         </div>
         <div class="set-item set-stack" id="rhymestyle-item">
@@ -2991,7 +3023,7 @@
           <button id="backup-btn" class="setting-btn">Back Up</button>
         </div>
         <div class="set-item">
-          <div class="set-text"><span>Restore from a backup</span><small>Add songs back from a backup file</small></div>
+          <div class="set-text"><span>Restore from a backup</span><small data-short="Add songs back">Add songs back from a backup file</small></div>
           <button id="restore-btn" class="setting-btn">Restore…</button>
         </div>
         <div class="set-item" id="notes-import-item" hidden>
@@ -3004,7 +3036,7 @@
           <button id="welcome-btn" class="setting-btn">New</button>
         </div>
         <div class="set-item">
-          <div class="set-text"><span>Reset settings</span><small>Every setting back to how a new user starts. Songs, notes, folders and sync stay.</small></div>
+          <div class="set-text"><span>Reset settings</span><small data-short="Songs stay safe">Every setting back to how a new user starts. Songs, notes, folders and sync stay.</small></div>
           <button id="reset-settings-btn" class="setting-btn">Reset…</button>
         </div>
       </div>
@@ -3133,10 +3165,13 @@
   <div id="more-panel">
     <h2 id="more-title">Song tools</h2>
     <div id="more-status" class="seg" role="group" aria-label="Status"></div>
+    <div class="more-list">
+    <button id="more-details" class="more-row" aria-expanded="false">Song Details</button>
     <button id="more-unused" class="more-row">Unused Lyrics</button>
     <button id="more-echoes" class="more-row">Repeated Lines</button>
     <button id="more-memos" class="more-row">Voice Memos</button>
     <button id="more-booth" class="more-row">Recording Mode</button>
+    </div>
     <div id="more-tools"></div>
     <button id="more-customize" class="more-row">Customize Top Bar…</button>
     <button id="more-delete" class="more-row more-danger">Delete Song</button>
@@ -6095,6 +6130,8 @@
     var song = getActiveSong();
     if (!song) return;
     var layout = songLayout(song), box = document.getElementById("more-tools");
+    document.getElementById("more-panel").classList.remove("details-open");   // (Song Details starts closed)
+    document.getElementById("more-details").setAttribute("aria-expanded", "false");
     document.getElementById("more-delete").textContent = isNote(song) ? "Delete Note" : "Delete Song";
     document.getElementById("more-title").textContent = isNote(song) ? "Note" : "Song tools";
     renderMoreStatus();
@@ -8659,6 +8696,30 @@
     });
   })();
 
+  // Settings > Appearance > Classic look (off: the cleaner one; on: how it looked before)
+  function applyLook() {
+    var classic = settings.classicLook === true;
+    document.getElementById("classic-switch").setAttribute("aria-checked", String(classic));
+    document.body.classList.toggle("classic", classic);
+    // the clean look has shorter descriptions in Settings
+    Array.prototype.forEach.call(document.querySelectorAll("#settings-panel small[data-short]"), function (el) {
+      if (!el.hasAttribute("data-long")) el.setAttribute("data-long", el.textContent);
+      el.textContent = classic ? el.getAttribute("data-long") : el.getAttribute("data-short");
+    });
+  }
+  document.getElementById("classic-switch").addEventListener("click", function () {
+    settings.classicLook = settings.classicLook !== true;
+    persistSettings();
+    applyLook();
+  });
+  document.getElementById("more-details").addEventListener("click", function () {
+    var open = document.getElementById("more-panel").classList.toggle("details-open");
+    this.setAttribute("aria-expanded", String(open));
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".gear-btn"), function (b) {
+    b.addEventListener("click", function () { document.getElementById("settings-btn").click(); });
+  });
+
   // ---------- Button guide (Settings): every button, drawn with its own icon, and what it does ----------
   var SHARE_ICON = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 12.5V2.8M6.6 6.1L10 2.7l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 8.5H5.4c-.8 0-1.4.6-1.4 1.4v6.2c0 .8.6 1.4 1.4 1.4h9.2c.8 0 1.4-.6 1.4-1.4V9.9c0-.8-.6-1.4-1.4-1.4H13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
   var BOOTH_ICON = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -11152,6 +11213,7 @@
   galleryOpen = settings.songView === "gallery";
   applyTheme();
   applyRhymeSettings();
+  applyLook();
   showBackupStatus();
   document.body.classList.toggle("sidebar-hidden", settings.sidebarHidden === true);
   openInBasic();

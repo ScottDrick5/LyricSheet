@@ -7,14 +7,17 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-/** Keeping the screen on for Recording mode. (The New Song shortcut isn't on Android yet.) */
+/** Keeping the screen on for Recording mode, and a waiting "New Song" request. */
 @CapacitorPlugin(name = "AppActions")
 public class AppActionsPlugin extends Plugin {
+
+    static boolean newSongPending = false;
 
     @PluginMethod
     public void takeNewSong(PluginCall call) {
         JSObject result = new JSObject();
-        result.put("pending", false);
+        result.put("pending", newSongPending);
+        newSongPending = false;
         call.resolve(result);
     }
 

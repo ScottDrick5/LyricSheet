@@ -2224,6 +2224,33 @@
   #booth-title { font-family: var(--font-lyric); font-weight: 600; font-size: 1.5rem; margin-top: 0; margin-bottom: 4px; }
   #booth-meta { font-family: var(--font-ui); font-size: 0.85rem; color: var(--ink-dim); margin-top: 0; margin-bottom: 18px; }
   #booth #booth-lines { font-family: var(--font-lyric); line-height: 1.45; outline: none; min-height: 0; white-space: pre-wrap; overflow-wrap: break-word; }
+  /* Android foldables */
+  body.platform-android .mb-repeat { display: none; }   /* Android has no repeat control for other apps */
+  @media (min-width: 641px) and (max-width: 899px) {
+    /* the open screen is narrow for three columns: slimmer list and rhyme panel, so the lyrics keep room */
+    body.platform-android #sidebar { width: 200px !important; }
+    body.platform-android #rhyme-panel { width: 260px; }
+    body.platform-android.rhyme-panel-open #canvas-wrap { padding-right: 284px; }
+    body.platform-android.rhyme-panel-open #new-fab { right: calc(18px + 260px + 16px); }
+  }
+  /* half-folded: the sheet above the hinge, the player and recording below it */
+  #fold-dock {
+    position: fixed; left: 0; right: 0; top: var(--hinge); bottom: 0; z-index: 44;
+    display: flex; align-items: flex-end; justify-content: center; gap: 12px;
+    padding: 16px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-raised); border-top: 1px solid var(--shell-border);
+  }
+  #fold-dock[hidden] { display: none; }
+  #fold-dock button {
+    min-height: 52px; padding: 0 22px; border-radius: 26px; border: 1px solid var(--accent-dim);
+    background: none; color: var(--accent); font-family: var(--font-ui); font-size: 0.95rem; font-weight: 600; cursor: pointer;
+  }
+  body.tabletop #app { height: calc(var(--hinge) - env(safe-area-inset-top, 0px)); }
+  body.tabletop #music-bar { top: calc(var(--hinge) + 12px); bottom: auto !important; left: 0 !important; right: 0 !important; z-index: 46; }
+  body.tabletop #new-fab { bottom: calc(100% - var(--hinge) + 16px) !important; }
+  body.tabletop #canvas-wrap { padding-bottom: 80px !important; }
+  body.tabletop #rhyme-panel { top: 60px; bottom: calc(100% - var(--hinge) + 8px) !important; height: auto; max-height: none; }
+  body.tabletop #booth { bottom: calc(100% - var(--hinge)); z-index: 47; }
   /* projects */
   #project-modal { position: fixed; inset: 0; z-index: 57; background: var(--overlay); display: none; align-items: center; justify-content: center; padding: 20px; }
   #project-modal.open { display: flex; }
@@ -3121,6 +3148,11 @@
     <p id="booth-meta"></p>
     <div id="booth-lines" class="read-editor pv-sheet"></div>
   </div>
+</div>
+
+<div id="fold-dock" hidden>
+  <button id="fold-memo">Record Voice Memo</button>
+  <button id="fold-booth">Recording Mode</button>
 </div>
 
 <div id="project-modal" role="dialog" aria-modal="true" aria-label="Project">
@@ -6449,6 +6481,15 @@
     var vv = window.visualViewport;
     if (!vv || !(window.matchMedia && window.matchMedia("(pointer: coarse)").matches)) return;
     var root = document.documentElement;
+    var fullH = {};   // tallest the page has been at each width
+    function androidKeyboardUp() {
+      var cap = window.Capacitor;
+      if (!(cap && cap.getPlatform && cap.getPlatform() === "android")) return false;
+      return window.innerHeight < (fullH[window.innerWidth] || 0) - 150;
+    }
+    function noteHeight() { fullH[window.innerWidth] = Math.max(fullH[window.innerWidth] || 0, window.innerHeight); }
+    noteHeight();
+    window.addEventListener("resize", noteHeight);
     function fit() {
       var open = vv.height < window.innerHeight - 80;
       document.body.classList.toggle("kb-open", open);
@@ -6472,7 +6513,7 @@
     wrap0.addEventListener("touchstart", function () { drag = { top: wrap0.scrollTop, until: 0 }; }, { passive: true });
     wrap0.addEventListener("touchend", function () { if (drag) drag.until = Date.now() + 900; }, { passive: true });   // a flick keeps going
     wrap0.addEventListener("scroll", function () {
-      if (!drag || !document.body.classList.contains("kb-open")) return;
+      if (!drag || !(document.body.classList.contains("kb-open") || androidKeyboardUp())) return;
       if (drag.until && Date.now() > drag.until) { drag = null; return; }
       var sel = window.getSelection();
       if (sel.rangeCount && !sel.getRangeAt(0).collapsed) return;   // selecting words: leave it alone
@@ -8470,6 +8511,26 @@
   });
   document.getElementById("project-modal").addEventListener("click", function (e) { if (e.target === this) closeProject(); });
 
+  // ---------- foldables: the open screen, and half-folded like a little laptop ----------
+  (function () {
+    var cap = window.Capacitor;
+    if (!(cap && cap.getPlatform && cap.getPlatform() === "android" && cap.nativePromise)) return;
+    document.body.classList.add("platform-android");
+    var posture = { tabletop: false, hinge: 0 };
+    function apply() {
+      // (with the keyboard up there's nothing below the hinge to lay out)
+      var on = !!posture.tabletop && posture.hinge > 160 && posture.hinge < window.innerHeight - 140;
+      document.body.classList.toggle("tabletop", on);
+      document.documentElement.style.setProperty("--hinge", posture.hinge + "px");
+      document.getElementById("fold-dock").hidden = !on;
+    }
+    window.lyricPosture = function (p) { posture = p || posture; apply(); };
+    window.addEventListener("resize", apply);
+    cap.nativePromise("Fold", "get", {}).then(window.lyricPosture, function () {});
+    document.getElementById("fold-memo").addEventListener("click", function () { document.getElementById("more-memos").click(); });
+    document.getElementById("fold-booth").addEventListener("click", function () { openBooth(); });
+  })();
+
   // ---------- Recording mode ----------
   // The words only, large, for reading while you record: nothing can be edited and the screen stays on.
   var booth = document.getElementById("booth"), BOOTH_MIN = 18, BOOTH_MAX = 56, wakeLock = null;
@@ -9068,8 +9129,11 @@
   // iOS doesn't let apps control other music apps, so it's Apple Music only.
   // iPhone app: the MusicControl add-on (Apple Music). Mac app: Music or Spotify through AppleScript (desktop/music.js).
   var musicOnMac = !!(window.lyricDesktop && window.lyricDesktop.music && window.lyricDesktop.platform === "darwin");
+  // Android app: the same add-on name, for whatever is playing on the phone (MusicControlPlugin.java)
+  var onAndroid = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() &&
+                     Capacitor.getPlatform && Capacitor.getPlatform() === "android" && Capacitor.nativePromise);
   var music = {
-    available: musicOnMac || !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() &&
+    available: musicOnMac || onAndroid || !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() &&
                   Capacitor.getPlatform && Capacitor.getPlatform() === "ios" && Capacitor.nativePromise),
     state: null, artId: null, timer: null, busy: false
   };
@@ -9141,7 +9205,7 @@
     connect.hidden = access !== "notDetermined";
     controls.hidden = access !== "authorized";
     if (access === "notDetermined") {
-      setMarquee(title, "Control Apple Music from here");
+      setMarquee(title, onAndroid ? "Control your music from here" : "Control Apple Music from here");
       artist.textContent = "Play, pause and skip while you write";
     } else if (access === "denied" || access === "restricted") {
       setMarquee(title, musicOnMac ? "Lyric Sheet can't control " + (st.app || "Music") : "Apple Music access is off");
@@ -9153,10 +9217,11 @@
       if (loop.id === st.id && loop.b != null) artist.textContent = "\u21BB " + fmtTime(loop.a) + "\u2013" + fmtTime(loop.b);
       else if (loop.id === st.id && loop.a != null) artist.textContent = "From " + fmtTime(loop.a) + "\u2026";
     } else if (access === "authorized") {
-      setMarquee(title, musicOnMac ? "Nothing playing" : "Nothing playing in Music");
-      artist.textContent = musicOnMac ? "Press play to start Apple Music, or play something in Spotify" : "Press play to resume Apple Music";
+      setMarquee(title, musicOnMac || onAndroid ? "Nothing playing" : "Nothing playing in Music");
+      artist.textContent = onAndroid ? "Start a song or beat in any player" :
+        musicOnMac ? "Press play to start Apple Music, or play something in Spotify" : "Press play to resume Apple Music";
     } else {
-      setMarquee(title, "Apple Music");
+      setMarquee(title, onAndroid ? "Music" : "Apple Music");
       artist.textContent = "";
     }
     var playing = !!(st && st.playing);
@@ -9325,8 +9390,16 @@
     }
     onPress(musicBar.querySelector(".mb-controls"), function (b) { musicCommand(b.getAttribute("data-music")); });
     musicBar.querySelector(".mb-connect").addEventListener("click", function () {
-      musicCall("requestAccess").then(function () { refreshMusic(); });
+      function ask() { musicCall("requestAccess").then(function () { refreshMusic(); }); }
+      if (!onAndroid) return ask();
+      // Android calls this "notification access", which sounds like more than it is: say so first
+      askConfirm("Android only lets an app control music if it has \u201Cnotification access\u201D. Lyric Sheet never reads your notifications. Turn it on for Lyric Sheet on the next screen. If it\u2019s greyed out, open Settings \u203A Apps \u203A Lyric Sheet, tap \u22EE, choose \u201CAllow restricted settings\u201D, then try again.", "Continue", false, ask);
     });
+    if (onAndroid) {
+      document.getElementById("music-label").textContent = "Music controls";
+      document.querySelector("#music-setting small").textContent = "Control what\u2019s playing from the bottom of the sheet";
+      musicBar.setAttribute("aria-label", "Music player");
+    }
     function setMusicBar(on) {
       settings.musicBar = on;
       persistSettings();

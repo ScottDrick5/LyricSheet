@@ -31,6 +31,11 @@ They run on GitHub for every push to a branch (the **Tests** check on a pull req
 branch push (**Build Android app**) and adds it to every release. Install the one from a release: download it
 on the phone, open it, and allow installs from your browser when Android asks. After that, **Settings → Updates** in the app downloads and installs new releases.
 
+- **Music controls** (Settings → Music controls) work with whatever is playing. Android calls the permission
+  "notification access"; the app never reads notifications.
+- **Foldables:** half-folded with the hinge across, the lyrics sit above it and the player and recording below.
+- Long-press the app icon for **New Song**.
+
 Updates only install over each other when they're signed with the same key, which lives in the repository's
 `ANDROID_KEYSTORE` secret (base64 of a keystore; alias and passwords `lyricsheet`). Keep a copy: with a new
 key you'd have to remove the app before installing.

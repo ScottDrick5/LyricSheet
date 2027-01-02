@@ -6,6 +6,9 @@ Cuts the notepad out of its background, then writes:
        AppIcon-dark.png    - the same colored icon on the charcoal gradient iOS uses for dark icons
        AppIcon-tinted.png  - a grayscale version on black (iPhone tinted mode)
   Mac  desktop/build/icon.png - the notepad shape itself, transparent around it, with a soft shadow
+       desktop/icons/         - that icon (light.png) and one on a charcoal tile (dark.png) for the Dock
+  Android  the adaptive icon's layers: the notepad (foreground) and a one-color drawing of it for
+           themed icons (monochrome). The background color is in res/values and res/values-night.
 Needs Pillow:  pip install pillow && python3 design/make-icons.py
 """
 import os
@@ -90,4 +93,32 @@ tinted.convert("RGB").save(os.path.join(IOS, "AppIcon-tinted.png"), optimize=Tru
 
 mac = with_shadow(Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0)), fit(icon, 840), (0, 0, 0), 18, 12, 0.3)
 mac.save(os.path.join(ROOT, "desktop/build/icon.png"), optimize=True)
-print("icon cut out at", icon.size, "- wrote iOS light/dark/tinted and Mac icons")
+# Mac Dock: the usual icon in light mode; in dark mode the notepad on a rounded charcoal tile
+ICONS = os.path.join(ROOT, "desktop/icons")
+os.makedirs(ICONS, exist_ok=True)
+mac.save(os.path.join(ICONS, "light.png"), optimize=True)
+tile = Image.new("L", (SIZE * 4, SIZE * 4), 0)
+ImageDraw.Draw(tile).rounded_rectangle([v * 4 for v in (100, 100, 924, 924)], radius=185 * 4, fill=255)
+charcoal = vertical_gradient(DARK_TOP, DARK_BOTTOM)
+charcoal.putalpha(tile.resize((SIZE, SIZE), Image.LANCZOS))
+place(charcoal, fit(icon, 620)).save(os.path.join(ICONS, "dark.png"), optimize=True)
+
+# Android: 108dp layers; the art stays inside the middle 66dp circle that every launcher shape keeps
+RES = os.path.join(ROOT, "android/app/src/main/res")
+for name, k in {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}.items():
+    full = int(108 * k)
+    height = 68 * k / (1 + (icon.width / icon.height) ** 2) ** 0.5
+    art = fit(icon, round(height))
+    at = ((full - art.width) // 2, (full - art.height) // 2)
+    fg = Image.new("RGBA", (full, full), (0, 0, 0, 0))
+    fg.alpha_composite(art, at)
+    fg.save(os.path.join(RES, "mipmap-" + name, "ic_launcher_foreground.png"), optimize=True)
+    # one color: the dark lines and colored parts are solid, the cream paper is see-through
+    ink = ImageOps.grayscale(art.convert("RGB")).point(lambda v: max(0, min(255, (225 - v) * 3)))
+    ink = Image.composite(ink, Image.new("L", art.size, 0), art.getchannel("A"))
+    shape = Image.new("RGBA", art.size, (0, 0, 0, 0))
+    shape.putalpha(ink)
+    mono = Image.new("RGBA", (full, full), (0, 0, 0, 0))
+    mono.alpha_composite(shape, at)
+    mono.save(os.path.join(RES, "mipmap-" + name, "ic_launcher_monochrome.png"), optimize=True)
+print("icon cut out at", icon.size, "- wrote the iOS, Mac and Android icons")

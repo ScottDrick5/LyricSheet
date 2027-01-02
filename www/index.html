@@ -2970,8 +2970,9 @@
           <button id="notes-import-btn" class="setting-btn">Import…</button>
         </div>
         <div class="set-item">
-          <div class="set-text"><span>Welcome song</span><small>The song with tips on how Lyric Sheet works</small></div>
-          <button id="welcome-btn" class="setting-btn">Show</button>
+          <div class="set-text"><span>Welcome song</span><small>Compare the old one and the new one</small></div>
+          <button id="welcome-old-btn" class="setting-btn">Old</button>
+          <button id="welcome-btn" class="setting-btn">New</button>
         </div>
         <div class="set-item">
           <div class="set-text"><span>Reset settings</span><small>Every setting back to how a new user starts. Songs, notes, folders and sync stay.</small></div>
@@ -3443,18 +3444,58 @@
     return !!(song && song.tips && song.tips.indexOf(text.trim()) >= 0);
   }
 
+  // For now both versions can be opened and compared (the old one goes once one is picked).
+  function makeOldWelcomeSong() {
+    var song = newSong();
+    song.title = "Welcome to Lyric Sheet";
+    function sec(type, lines) { return { id: newSectionId(), type: type, note: "", lines: lines }; }
+    var chorus = sec("Chorus", [
+      "Select words to make them bold, bigger or highlighted",
+      "Select a section name, then tap Swap to change it",
+      "Tap the round pencil button to start a new song"
+    ]);
+    // show what formatting looks like, on the words that describe it
+    var l = chorus.lines[0];
+    function at(word) { return l.indexOf(word); }
+    chorus.fmt = [[
+      [at("bold"), at("bold") + 4, 1, "b"],
+      [at("bigger"), at("bigger") + 6, 1.35],
+      [at("highlighted"), at("highlighted") + 11, 1, "", "yellow"]
+    ], null, null];
+    song.sections = [
+      sec("Verse", [
+        "Just start typing: the whole page is yours",
+        "Start a section by typing its name, like Chorus or [Verse 2]",
+        "Tap the title at the top of a song to name it or change it"
+      ]),
+      chorus,
+      sec("Bridge", [
+        "Tap \u2039 All Songs to see your songs and folders",
+        "On iPhone, swipe in from the left edge to go back",
+        "Tap \u2026 for BPM, key, version history and more",
+        "Tap ABC or the colored Aa to see how your lines rhyme"
+      ]),
+      sec("Outro", [
+        "This song is just a guide: delete it whenever you like",
+        "(Deleted songs wait 30 days in Recently Deleted)"
+      ])
+    ];
+    return song;
+  }
+
   // Settings > Welcome song: open it, or add a fresh copy if it's gone
-  function showWelcomeSong() {
-    var song = state.songs.filter(function (s) { return s.id === settings.welcomeId; })[0];
-    if (!song || !song.tips) {   // gone, or the old wordy one (which is left as it is): add the current one
-      song = makeWelcomeSong();
+  function showWelcomeSong(old) {
+    var song = state.songs.filter(function (s) {
+      return !s.deletedAt && (old ? !s.tips && s.title === "Welcome to Lyric Sheet" : !!s.tips);
+    })[0];
+    if (!song) {
+      song = old ? makeOldWelcomeSong() : makeWelcomeSong();
       state.songs.push(song);
-      settings.welcomeId = song.id;
-      persistSettings();
       persistSongs();
     }
+    if (!old) { settings.welcomeId = song.id; persistSettings(); }
     closeSettings();
-    if (nav.folder === "trash" || !inNav(song, nav.folder)) setNav("songs", "all");
+    if (!inNav(song, nav.folder)) setNav("songs", "all");
     openSong(song.id);
     closeSidebar();
   }
@@ -6869,7 +6910,8 @@
     if (settingsFromList) appEl.classList.add("sidebar-open");
   });
   document.getElementById("settings-done").addEventListener("click", closeSettings);
-  document.getElementById("welcome-btn").addEventListener("click", showWelcomeSong);
+  document.getElementById("welcome-btn").addEventListener("click", function () { showWelcomeSong(false); });
+  document.getElementById("welcome-old-btn").addEventListener("click", function () { showWelcomeSong(true); });
   // Settings back to a new user's (theme, top bar, rhymes, music player, views…). What you've made stays:
   // songs, notes, folders, saved section names and sync. The app reloads to start fresh.
   document.getElementById("reset-settings-btn").addEventListener("click", function () {

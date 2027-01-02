@@ -2660,6 +2660,33 @@
     #canvas .read-toolbar button { flex: 0 0 min(68px, calc((100% - 16px) / 5)); width: auto; min-width: 0 !important; }
   }
   @media (max-width: 340px) { .tool-name { font-size: 10px; } }
+  /* Settings > Button guide */
+  #guide-modal { position: fixed; inset: 0; z-index: 60; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #guide-modal[hidden] { display: none; }
+  #guide-panel {
+    display: flex; flex-direction: column; width: 100%; max-width: 480px; max-height: 100%; overflow: hidden;
+    background: var(--bg-raised); color: var(--shell-text); border: 1px solid var(--shell-border); border-radius: 14px; font-family: var(--font-ui);
+  }
+  .guide-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--shell-border); }
+  .guide-head h2 { margin: 0; font-size: 1.05rem; }
+  #guide-done { border: none; background: none; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; padding: 6px 0; }
+  #guide-list { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 14px 18px; }
+  #guide-list h3 { margin: 16px 2px 8px; font-size: 0.8rem; font-weight: 700; color: var(--shell-text-dim); }
+  .guide-card { background: var(--bg); border: 1px solid var(--shell-border); border-radius: 12px; }
+  .guide-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+  .guide-row + .guide-row { border-top: 1px solid var(--shell-border); }
+  .guide-icon { flex: none; width: 58px; display: flex; align-items: center; justify-content: center; gap: 3px; color: var(--accent); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+  .guide-icon svg { width: 22px; height: 22px; flex: none; }
+  .guide-icon .rt-c1, .guide-icon .rt-c2, .guide-icon .rt-c3 { fill: currentColor; }
+  .guide-icon svg[viewBox="0 0 26 20"] { width: 32px; height: 25px; }
+  .guide-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .guide-text b { font-size: 0.9rem; }
+  .guide-text small { font-size: 0.8rem; line-height: 1.35; color: var(--shell-text-dim); }
+  @media (max-width: 640px) {
+    #guide-modal { padding: env(safe-area-inset-top, 0px) 0 0; }
+    #guide-panel { max-width: none; height: 100%; border: none; border-radius: 0; }
+    #guide-list { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  }
   /* a one-time tip pointing at a button */
   #coach {
     position: fixed; z-index: 58; width: 240px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px;
@@ -2896,6 +2923,16 @@
       <h2 id="settings-title">Settings</h2>
       <button id="settings-done">Done</button>
     </div>
+
+    <section class="set-group">
+      <h3>Help</h3>
+      <div class="set-card">
+        <div class="set-item">
+          <div class="set-text"><span>Button guide</span><small>Every button and what it does</small></div>
+          <button id="guide-btn" class="setting-btn">Open</button>
+        </div>
+      </div>
+    </section>
 
     <section class="set-group">
       <h3>Appearance</h3>
@@ -3177,6 +3214,16 @@
 <div id="coach" role="status" hidden>
   <span id="coach-arrow"></span>Tap <b>Rhymes</b> to see rhymes for the word you’re on.
   <button id="coach-ok">Got It</button>
+</div>
+
+<div id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-title" hidden>
+  <div id="guide-panel">
+    <div class="guide-head">
+      <h2 id="guide-title">Button Guide</h2>
+      <button id="guide-done">Done</button>
+    </div>
+    <div id="guide-list"></div>
+  </div>
 </div>
 
 <div id="fold-dock" hidden>
@@ -5011,7 +5058,7 @@
     }
     var shareBtn = document.createElement("button");
     shareBtn.className = "read-copy read-share";
-    shareBtn.innerHTML = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 12.5V2.8M6.6 6.1L10 2.7l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 8.5H5.4c-.8 0-1.4.6-1.4 1.4v6.2c0 .8.6 1.4 1.4 1.4h9.2c.8 0 1.4-.6 1.4-1.4V9.9c0-.8-.6-1.4-1.4-1.4H13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+    shareBtn.innerHTML = SHARE_ICON;
     shareBtn.innerHTML = '<span class="tool-icon">' + shareBtn.innerHTML + '</span><span class="tool-name">Share\n' + (note ? "Note" : "Song") + '</span>';
     shareBtn.setAttribute("aria-label", "Share");
     shareBtn.title = note ? "Send this note to someone" : "Send these lyrics to someone";
@@ -5019,7 +5066,7 @@
     if (!note) bar.appendChild(rhymeToggles());
     var boothBtn = document.createElement("button");
     boothBtn.className = "read-copy read-booth";
-    boothBtn.innerHTML = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    boothBtn.innerHTML = BOOTH_ICON;
     boothBtn.innerHTML = '<span class="tool-icon">' + boothBtn.innerHTML + '</span><span class="tool-name">Recording\nMode</span>';
     boothBtn.setAttribute("aria-label", "Recording mode");
     boothBtn.title = "Recording mode: large text, screen stays on";
@@ -8612,6 +8659,84 @@
     document.addEventListener("click", function (e) {   // went somewhere else: hide it for now
       if (!tip.contains(e.target) && !e.target.closest("#canvas")) tip.hidden = true;
     });
+  })();
+
+  // ---------- Button guide (Settings): every button, drawn with its own icon, and what it does ----------
+  var SHARE_ICON = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 12.5V2.8M6.6 6.1L10 2.7l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 8.5H5.4c-.8 0-1.4.6-1.4 1.4v6.2c0 .8.6 1.4 1.4 1.4h9.2c.8 0 1.4-.6 1.4-1.4V9.9c0-.8-.6-1.4-1.4-1.4H13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+  var BOOTH_ICON = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  (function () {
+    var modal = document.getElementById("guide-modal"), list = document.getElementById("guide-list");
+    // the icon off the real button, so the guide always matches it
+    function icon(selector) {
+      var el = document.querySelector(selector), svg = el && el.querySelector("svg");
+      return svg ? svg.outerHTML : "";
+    }
+    function colorsIcon() {
+      var box = rhymeToggles();
+      return box.querySelector(".rt-colors .tool-icon").innerHTML;
+    }
+    function sections() {
+      var android = document.body.classList.contains("platform-android");
+      var all = [
+        ["Above the Lyrics", [
+          ["ABC", "Label Rhymes", "Puts A, B, C beside lines that rhyme."],
+          [colorsIcon(), "Color Rhymes", "Colors the words that rhyme."],
+          ["123", "Count Syllables", "Shows each line\u2019s syllable count."],
+          [BOOTH_ICON, "Recording Mode", "Large text, and the screen stays on."],
+          [SHARE_ICON, "Share Song", "Sends the lyrics to someone."]
+        ]],
+        ["Top of the Screen", [
+          [icon("#songs-toggle"), "All Songs", "Back to your songs and folders."],
+          [icon('#undo-fab [data-undo="undo"]'), "Undo", "Takes back your last change."],
+          [icon('#undo-fab [data-undo="redo"]'), "Redo", "Puts it back."],
+          ["Rhymes", "Rhymes", "Suggests rhymes for the word you\u2019re on as you write."],
+          [icon("#hud-more"), "More", "Status, unused lyrics, voice memos, BPM, key and more."],
+          [icon("#hud-customize"), "Customize Top Bar", "Choose which tools sit at the top."],
+          [icon("#hud-hide"), "Hide Top Bar", "Gives the lyrics more room. The arrow brings it back."],
+          [icon("#new-fab"), "New Song", "Starts a blank song."]
+        ]],
+        ["When You Select Words", [
+          ["Swap", "Swap", "Changes a selected section name, like Verse to Chorus."],
+          ["A\u2212 A+", "Text Size", "Makes the words smaller or bigger."],
+          ["<b>B</b> <i>I</i> <u>U</u> <s>S</s>", "Style", "Bold, italic, underline and strikethrough."],
+          [icon("#hl-pick"), "Highlight", "Marks words with a color."],
+          [icon("#keep-pick"), "Pin or Set Aside", "Pins a line in place, or moves it to Unused Lyrics."],
+          [icon("#find-pick"), "Find Phrase", "Shows where else you\u2019ve used it."],
+          ["Rhyme", "Rhyme", "Finds rhymes for the selected word."]
+        ]],
+        ["Music Player", !music.available ? [] : [
+          [icon('#music-bar [data-music="previous"]'), "Previous", "Goes back a track."],
+          [icon('#music-bar [data-music="toggle"]'), "Play or Pause", "Starts and stops the music."],
+          [icon('#music-bar [data-music="next"]'), "Next", "Skips to the next track."],
+          android ? null : [icon('#music-bar [data-music="repeat"]'), "Repeat", "Repeats the song or the list."],
+          ["A\u2013B", "Loop a Part", "Tap at the start, again at the end. Tap once more to stop."],
+          [icon("#music-bar .mb-hide"), "Hide Player", "Tucks it away."],
+          [icon("#music-pill"), "Show Player", "Brings it back."]
+        ]],
+        ["Song List", [
+          [icon("#new-folder-btn"), "New Folder", "Makes a folder for your songs."],
+          [icon("#songs-view .view-toggle"), "List or Gallery", "Changes how your songs are shown."],
+          [icon("#songs-view .sidebar-hide"), "Hide List", "On a wide screen, closes the song list."],
+          ["\u2190", "Swipe a Song", "Share it, move it or delete it."],
+          ["\u2699\uFE0E", "Settings", "Appearance, backups, sync and this guide."]
+        ]]
+      ];
+      return all.filter(function (s) { return s[1].length; });
+    }
+    function open() {
+      list.innerHTML = sections().map(function (s) {
+        return "<h3>" + s[0] + '</h3><div class="guide-card">' + s[1].filter(Boolean).map(function (r) {
+          return '<div class="guide-row"><span class="guide-icon" aria-hidden="true">' + r[0] + '</span><span class="guide-text"><b>' + r[1] + "</b><small>" + r[2] + "</small></span></div>";
+        }).join("") + "</div>";
+      }).join("");
+      modal.hidden = false;
+      list.scrollTop = 0;
+    }
+    function close() { modal.hidden = true; }
+    document.getElementById("guide-btn").addEventListener("click", open);
+    document.getElementById("guide-done").addEventListener("click", close);
+    modal.addEventListener("click", function (e) { if (e.target === modal) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
   })();
 
   // ---------- Recording mode ----------

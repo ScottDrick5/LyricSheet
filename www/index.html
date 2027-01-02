@@ -9631,7 +9631,8 @@
       var d = new Date(APP_BUILT + "T12:00:00");
       text += " \u00B7 built " + d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
     }
-    var plat = window.lyricDesktop ? "Mac" : (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? "iPhone" : "");
+    var plat = window.lyricDesktop ? "Mac" : (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ?
+      (window.Capacitor.getPlatform && window.Capacitor.getPlatform() === "android" ? "Android" : "iPhone") : "");
     if (plat) text += " \u00B7 " + plat;
     document.getElementById("about-version").textContent = text;
   })();

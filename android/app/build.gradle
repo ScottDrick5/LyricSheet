@@ -1,0 +1,66 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "com.lyricsheet.prototype"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.lyricsheet.prototype"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // release builds set these (like the iPhone build); other builds are development builds
+        versionCode((System.getenv("LYRIC_BUILD_NUMBER") ?: "1").toInteger())
+        versionName(System.getenv("LYRIC_VERSION") ?: "dev")
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // Android only installs an update signed with the same key as the app already on the phone. The key is
+    // kept in the repository's ANDROID_KEYSTORE secret (never in the code); without it the build is signed
+    // with a throwaway debug key, which can be installed fresh but not over another build.
+    def keystore = System.getenv("LYRIC_KEYSTORE_FILE")
+    signingConfigs {
+        if (keystore) {
+            lyric {
+                storeFile file(keystore)
+                storePassword "lyricsheet"
+                keyAlias "lyricsheet"
+                keyPassword "lyricsheet"
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig keystore ? signingConfigs.lyric : signingConfigs.debug
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

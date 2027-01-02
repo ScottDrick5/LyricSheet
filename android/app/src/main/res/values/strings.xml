@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Lyric Sheet</string>
+    <string name="title_activity_main">Lyric Sheet</string>
+    <string name="package_name">com.lyricsheet.prototype</string>
+    <string name="custom_url_scheme">com.lyricsheet.prototype</string>
+</resources>

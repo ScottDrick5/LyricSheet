@@ -29,7 +29,7 @@ They run on GitHub for every push to a branch (the **Tests** check on a pull req
 ## Android
 `android/` holds the Android app (same page, `www/index.html`). GitHub builds `LyricSheet.apk` for each
 branch push (**Build Android app**) and adds it to every release. Install the one from a release: download it
-on the phone, open it, and allow installs from your browser when Android asks.
+on the phone, open it, and allow installs from your browser when Android asks. After that, **Settings → Updates** in the app downloads and installs new releases.
 
 Updates only install over each other when they're signed with the same key, which lives in the repository's
 `ANDROID_KEYSTORE` secret (base64 of a keystore; alias and passwords `lyricsheet`). Keep a copy: with a new

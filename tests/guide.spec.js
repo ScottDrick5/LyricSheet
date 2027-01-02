@@ -15,3 +15,17 @@ test("the button guide lists each button with its icon, and closes", async ({ pa
   await expect(page.locator("#guide-modal")).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test("the welcome song offers the guide at the top; other songs don't", async ({ page }) => {
+  const errors = await startApp(page, { settings: { welcomed: false } });
+  const link = page.locator("#canvas .guide-link");
+  await expect(link).toBeVisible();
+  const title = await page.locator("#canvas .rl-title").boundingBox();
+  expect((await link.boundingBox()).y).toBeLessThan(title.y);
+  await click(page, "#canvas .guide-link");
+  await expect(page.locator("#guide-modal")).toBeVisible();
+  await click(page, "#guide-done");
+  await click(page, "#new-fab");
+  await expect(link).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

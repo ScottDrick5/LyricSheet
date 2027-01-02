@@ -2001,7 +2001,11 @@
   }
   .mb-controls button:active { background: var(--shell-hover); }
   .mb-play .ico-pause, .mb-play.playing .ico-play { display: none; }
+  #music-bar.looping [data-music="previous"], #music-bar.looping [data-music="next"] { display: none; }
   .mb-repeat { position: relative; color: var(--shell-text-dim) !important; }
+  .mb-controls button.mb-loop { width: 38px; height: 38px; flex-shrink: 0; font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; color: var(--shell-text-dim); }
+  .mb-controls button.mb-loop.arming { color: var(--accent); border: 1px dashed var(--accent-dim); }
+  .mb-controls button.mb-loop.on { color: var(--on-accent); background: var(--accent); }
   .mb-repeat.on { color: var(--accent) !important; }
   .mb-repeat .mb-one {
     display: none; position: absolute; top: 7px; right: 6px;
@@ -2220,6 +2224,57 @@
   #booth-title { font-family: var(--font-lyric); font-weight: 600; font-size: 1.5rem; margin-top: 0; margin-bottom: 4px; }
   #booth-meta { font-family: var(--font-ui); font-size: 0.85rem; color: var(--ink-dim); margin-top: 0; margin-bottom: 18px; }
   #booth #booth-lines { font-family: var(--font-lyric); line-height: 1.45; outline: none; min-height: 0; white-space: pre-wrap; overflow-wrap: break-word; }
+  /* projects */
+  #project-modal { position: fixed; inset: 0; z-index: 57; background: var(--overlay); display: none; align-items: center; justify-content: center; padding: 20px; }
+  #project-modal.open { display: flex; }
+  #project-panel {
+    background: var(--bg-raised); border: 1px solid var(--shell-border); border-radius: var(--radius-md);
+    width: 100%; max-width: 460px; max-height: 100%; overflow-y: auto; padding: 18px 20px; color: var(--shell-text);
+  }
+  #project-head { display: flex; align-items: center; gap: 10px; }
+  #project-head h2 { flex: 1; min-width: 0; margin: 0; font-family: var(--font-lyric); font-weight: 500; font-size: 1.2rem; overflow-wrap: break-word; }
+  #project-head .folder-input { flex: 1; min-width: 0; }
+  .p-rename { background: none; border: none; color: var(--accent); font-family: var(--font-ui); font-size: 0.85rem; cursor: pointer; padding: 6px; }
+  #project-search[hidden] { display: none; }
+  #project-q {
+    width: 100%; box-sizing: border-box; height: var(--ctl); margin-top: 10px; border-radius: 18px; border: 1px solid var(--shell-border);
+    background: var(--bg); color: var(--shell-text); padding: 0 14px; font-family: var(--font-ui); font-size: 16px;
+  }
+  #project-list { display: flex; flex-direction: column; margin: 10px 0; }
+  .track { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--shell-border); padding: 4px 0; }
+  .t-num { width: 22px; color: var(--shell-text-dim); font-family: var(--font-ui); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .t-name {
+    flex: 1; min-width: 0; text-align: left; background: none; border: none; color: var(--shell-text); cursor: pointer;
+    font-family: var(--font-lyric); font-size: 1rem; padding: 6px 0; overflow-wrap: break-word;
+  }
+  .t-status { display: block; font-family: var(--font-ui); font-size: 0.72rem; color: var(--shell-text-dim); margin-top: 2px; }
+  .t-status .status-tag { margin-left: 0; }
+  .t-up, .t-down, .t-remove {
+    flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; border: none; background: none;
+    color: var(--shell-text); font-size: 1.05rem; cursor: pointer; padding: 0;
+  }
+  .t-remove { color: var(--danger); }
+  .t-up:disabled, .t-down:disabled { opacity: 0.25; cursor: default; }
+  .pick {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; text-align: left;
+    background: none; border: none; border-top: 1px solid var(--shell-border); color: var(--shell-text);
+    font-family: var(--font-lyric); font-size: 1rem; cursor: pointer; padding: 4px 2px;
+  }
+  .pick .check { color: var(--accent); font-family: var(--font-ui); }
+  #project-add[hidden], #project-delete[hidden] { display: none; }
+  #project-delete {
+    width: 100%; min-height: 44px; margin: 6px 0 10px; background: none; border: 1px solid var(--shell-border);
+    border-radius: var(--radius-sm); color: var(--danger); font-family: var(--font-ui); font-size: 0.9rem; cursor: pointer;
+  }
+  #project-done {
+    width: 100%; background: var(--accent); border: none; color: var(--on-accent);
+    font-weight: 600; font-family: var(--font-ui); font-size: 0.9rem; padding: 11px; border-radius: var(--radius-sm); cursor: pointer;
+  }
+  .folder-item.project-new .fname { color: var(--accent); }
+  @media (max-width: 640px) {
+    #project-modal { align-items: flex-end; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+    #project-panel { max-width: none; max-height: 85%; }
+  }
   #echo-modal { position: fixed; inset: 0; z-index: 57; background: var(--overlay); display: none; align-items: center; justify-content: center; padding: 20px; }
   #echo-modal.open { display: flex; }
   #echo-panel {
@@ -2605,6 +2660,7 @@
       <button data-music="toggle" class="mb-play" aria-label="Play"><svg class="ico-play" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M7 4.5v15L19.5 12z" fill="currentColor"/></svg><svg class="ico-pause" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/></svg></button>
       <button data-music="next" aria-label="Next"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M18 5v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M5 5.5v13L15 12z" fill="currentColor"/></svg></button>
       <button data-music="repeat" class="mb-repeat" aria-label="Repeat: off" title="Repeat"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11V9a3 3 0 013-3h11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M15 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 13v2a3 3 0 01-3 3H6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M9 21l-3-3 3-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="mb-one">1</span></button>
+      <button data-music="loop" class="mb-loop" aria-label="Loop part of the song: set the start" title="Loop part of the song">A–B</button>
     </div>
     <div class="mb-progress" aria-hidden="true"><span></span></div>
     <div class="mb-scrub" hidden>
@@ -3064,6 +3120,18 @@
     <h1 id="booth-title"></h1>
     <p id="booth-meta"></p>
     <div id="booth-lines" class="read-editor pv-sheet"></div>
+  </div>
+</div>
+
+<div id="project-modal" role="dialog" aria-modal="true" aria-label="Project">
+  <div id="project-panel">
+    <div id="project-head"></div>
+    <p id="project-summary" class="setting-help"></p>
+    <div id="project-search" hidden><input id="project-q" type="search" placeholder="Search songs" aria-label="Search songs to add" autocomplete="off"></div>
+    <div id="project-list"></div>
+    <button id="project-add" class="memo-new">Add Songs</button>
+    <button id="project-delete">Delete Project</button>
+    <button id="project-done">Done</button>
   </div>
 </div>
 
@@ -3657,6 +3725,154 @@
     return input;
   }
 
+  // ---------- projects (an EP or album): songs in the order they'll be released ----------
+  var PROJECT_KEY = "lyricapp_projects_v1";
+  var PROJECT_SVG = '<svg class="folder-ico" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+  var projectStore = { projects: [], deleted: {} };
+  function loadProjects() {
+    try {
+      var o = JSON.parse(localStorage.getItem(PROJECT_KEY) || "{}");
+      projectStore.projects = Array.isArray(o.projects) ? o.projects : [];
+      projectStore.deleted = o.deleted || {};
+    } catch (e) {}
+  }
+  function saveProjects(fromSync) {
+    try { localStorage.setItem(PROJECT_KEY, JSON.stringify(projectStore)); } catch (e) {}
+    if (!fromSync && typeof scheduleSync === "function") scheduleSync(3000);
+  }
+  function projectById(id) { return projectStore.projects.filter(function (p) { return p.id === id; })[0] || null; }
+  function sortedProjects() { return projectStore.projects.slice().sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); }); }
+  function songById(id) { return state.songs.filter(function (s) { return s.id === id; })[0] || null; }
+  // the project's songs that still exist (a deleted song keeps its place, in case it's restored)
+  function projectSongs(p) { return p.songIds.map(songById).filter(Boolean); }
+  function projectChanged(p) { p.updatedAt = Date.now(); saveProjects(); renderSidebar(); }
+  function createProject(name) {
+    var now = Date.now();
+    var p = { id: "p" + now.toString(36) + Math.random().toString(36).slice(2, 6), name: name, songIds: [], createdAt: now, updatedAt: now };
+    projectStore.projects.push(p);
+    saveProjects();
+    return p;
+  }
+  function addToProjectMenu(song) {
+    var items = sortedProjects().map(function (p) {
+      var inIt = p.songIds.indexOf(song.id) !== -1;
+      return { label: p.name, checked: inIt, fn: function () {
+        if (inIt) p.songIds = p.songIds.filter(function (id) { return id !== song.id; }); else p.songIds.push(song.id);
+        projectChanged(p);
+      } };
+    });
+    if (!items.length) items.push({ label: "No projects yet \u2014 create one in Folders", disabled: true });
+    showSheet("Projects for \u201C" + (song.title || untitled(song)) + "\u201D", items);
+  }
+
+  var projectOpen = null, projectPicking = false;
+  function openProject(id) {
+    projectOpen = id; projectPicking = false;
+    document.getElementById("project-q").value = "";
+    renderProject();
+    document.getElementById("project-modal").classList.add("open");
+  }
+  function closeProject() { projectOpen = null; document.getElementById("project-modal").classList.remove("open"); }
+  function renderProject() {
+    var p = projectOpen && projectById(projectOpen);
+    if (!p) { closeProject(); return; }
+    var songs = projectSongs(p);
+    var head = document.getElementById("project-head");
+    head.innerHTML = "";
+    var h = document.createElement("h2");
+    h.id = "project-title";
+    h.textContent = projectPicking ? "Add Songs" : p.name;
+    head.appendChild(h);
+    if (!projectPicking) {
+      var ren = document.createElement("button");
+      ren.className = "p-rename";
+      ren.textContent = "Rename";
+      ren.addEventListener("click", function () {
+        var input = folderNameInput(p.name, function (v) { if (v && v !== p.name) { p.name = v; projectChanged(p); } renderProject(); });
+        input.placeholder = "Project name";
+        head.replaceChild(input, h);
+        ren.hidden = true;
+      });
+      head.appendChild(ren);
+    }
+    var done = songs.filter(function (s) { return s.status === "recorded" || s.status === "released"; }).length;
+    var summary = document.getElementById("project-summary");
+    summary.hidden = projectPicking;
+    summary.textContent = songs.length ? done + " of " + songs.length + " recorded or released" : "No songs yet.";
+    document.getElementById("project-search").hidden = !projectPicking;
+    document.getElementById("project-add").hidden = projectPicking;
+    document.getElementById("project-delete").hidden = projectPicking;
+    document.getElementById("project-done").textContent = projectPicking ? "Back to Tracklist" : "Done";
+    var list = document.getElementById("project-list");
+    list.innerHTML = "";
+    if (projectPicking) { renderProjectPicker(p, list); return; }
+    songs.forEach(function (song, i) {
+      var row = document.createElement("div");
+      row.className = "track";
+      var num = document.createElement("span");
+      num.className = "t-num";
+      num.textContent = i + 1;
+      var open = document.createElement("button");
+      open.className = "t-name";
+      open.textContent = song.title || untitled(song);
+      var st = document.createElement("span");
+      st.className = "t-status";
+      var tag = statusTag(song);
+      if (tag) st.appendChild(tag); else st.textContent = "No status";
+      open.appendChild(st);
+      open.addEventListener("click", function () { closeProject(); openSong(song.id); closeSidebar(); });
+      row.appendChild(num); row.appendChild(open);
+      function btn(cls, label, text, off, fn) {
+        var b = document.createElement("button");
+        b.className = cls; b.textContent = text; b.disabled = off;
+        b.setAttribute("aria-label", label + " \u201C" + (song.title || untitled(song)) + "\u201D");
+        b.addEventListener("click", fn);
+        row.appendChild(b);
+      }
+      function swapWith(other) {
+        var x = p.songIds.indexOf(song.id), y = p.songIds.indexOf(other.id);
+        p.songIds[x] = other.id; p.songIds[y] = song.id;
+        projectChanged(p); renderProject();
+      }
+      btn("t-up", "Move up", "\u2191", i === 0, function () { swapWith(songs[i - 1]); });
+      btn("t-down", "Move down", "\u2193", i === songs.length - 1, function () { swapWith(songs[i + 1]); });
+      btn("t-remove", "Remove from project", "\u00D7", false, function () {
+        p.songIds = p.songIds.filter(function (id) { return id !== song.id; });
+        projectChanged(p); renderProject();
+      });
+      list.appendChild(row);
+    });
+  }
+  function renderProjectPicker(p, list) {
+    var q = document.getElementById("project-q").value.trim().toLowerCase();
+    var songs = state.songs.filter(function (s) { return !isNote(s) && (!q || (s.title || untitled(s)).toLowerCase().indexOf(q) !== -1); })
+      .sort(function (a, b) { return b.lastEditedAt - a.lastEditedAt; });
+    songs.slice(0, 200).forEach(function (song) {
+      var inIt = p.songIds.indexOf(song.id) !== -1;
+      var b = document.createElement("button");
+      b.className = "pick";
+      b.setAttribute("aria-pressed", String(inIt));
+      var n = document.createElement("span");
+      n.textContent = song.title || untitled(song);
+      var c = document.createElement("span");
+      c.className = "check";
+      c.textContent = inIt ? "\u2713" : "+";
+      b.appendChild(n); b.appendChild(c);
+      b.addEventListener("click", function () {
+        if (p.songIds.indexOf(song.id) !== -1) p.songIds = p.songIds.filter(function (id) { return id !== song.id; });
+        else p.songIds.push(song.id);
+        projectChanged(p); renderProject();
+      });
+      list.appendChild(b);
+    });
+    if (!songs.length) {
+      var e = document.createElement("p");
+      e.className = "echo-empty";
+      e.textContent = "No songs found.";
+      list.appendChild(e);
+    }
+  }
+
   // ---------- action sheet ----------
   var sheetModal = document.getElementById("sheet-modal");
   function showSheet(title, items) {
@@ -3692,6 +3908,7 @@
     showSheet(title, [
       { label: "Details", fn: function () { openDetails(song); } },
       note ? null : { label: "Move to folder\u2026", fn: function () { moveMenu(song); } },
+      note ? null : { label: "Add to project\u2026", fn: function () { addToProjectMenu(song); } },
       note ? null : { label: "Status" + (song.status ? ": " + statusName(song.status) : "") + "\u2026", fn: function () { statusMenu(song); } },
       { label: "Share\u2026", fn: function () { shareSong(song, null); } },
       { label: note ? "Copy note" : "Copy lyrics", fn: function () { if (song.id === state.activeId) flushReadSync(); copyText(songAsText(song), null); } },
@@ -3826,6 +4043,17 @@
       more.setAttribute("aria-label", "Options for " + f.name);
       more.addEventListener("click", function (e) { e.stopPropagation(); folderMenu(f, r); });
       r.appendChild(more);
+    });
+    var d3 = document.createElement("div"); d3.className = "folder-divider"; list.appendChild(d3);
+    sortedProjects().forEach(function (p) {
+      row(PROJECT_SVG, p.name, projectSongs(p).length, "project-row", function () { openProject(p.id); });
+    });
+    var add = row(PROJECT_SVG, "New Project", "", "project-new", function () {
+      var input = folderNameInput("", function (v) {
+        if (v) { var made = createProject(v); renderSidebar(); openProject(made.id); } else renderSidebar();
+      });
+      input.placeholder = "Project name";
+      add.replaceChild(input, add.querySelector(".fname"));
     });
     purgeTrash();
     var d2 = document.createElement("div"); d2.className = "folder-divider"; list.appendChild(d2);
@@ -6855,6 +7083,7 @@
           var mo = JSON.parse(c);
           meta.deleted = mo.deleted || {}; meta.savedHeaders = mo.savedHeaders || [];
           meta.folders = mo.folders || []; meta.deletedFolders = mo.deletedFolders || {};
+          meta.projects = mo.projects || []; meta.deletedProjects = mo.deletedProjects || {};
         } catch (e) {}
       } else if (/^songs-\d+\.json$/.test(n)) {
         bundleRaw[n] = c;
@@ -6957,7 +7186,24 @@
       saveFolders(true);
       localChanged = true;
     }
-    var metaOut = JSON.stringify({ format: 2, deleted: deleted, savedHeaders: headers, spellWords: spellWords, folders: mergedFolders, deletedFolders: fdel });
+    // projects the same way: the latest change to a project wins, deletions stick
+    var pmap = {};
+    (meta.projects || []).forEach(function (p) { if (p && p.id && Array.isArray(p.songIds)) pmap[p.id] = p; });
+    projectStore.projects.forEach(function (p) { var r = pmap[p.id]; if (!r || (p.updatedAt || 0) >= (r.updatedAt || 0)) pmap[p.id] = p; });
+    var pdel = {};
+    Object.keys(meta.deletedProjects || {}).forEach(function (id) { pdel[id] = meta.deletedProjects[id]; });
+    Object.keys(projectStore.deleted).forEach(function (id) { pdel[id] = Math.max(pdel[id] || 0, projectStore.deleted[id]); });
+    var mergedProjects = Object.keys(pmap).map(function (id) { return pmap[id]; })
+      .filter(function (p) { return !(pdel[p.id] && pdel[p.id] >= (p.updatedAt || 0)); })
+      .sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0) || (a.id < b.id ? -1 : 1); });
+    var projectsChanged = JSON.stringify(mergedProjects) !== JSON.stringify(projectStore.projects) || JSON.stringify(pdel) !== JSON.stringify(projectStore.deleted);
+    if (projectsChanged) {
+      projectStore.projects = mergedProjects;
+      projectStore.deleted = pdel;
+      saveProjects(true);
+      localChanged = true;
+    }
+    var metaOut = JSON.stringify({ format: 2, deleted: deleted, savedHeaders: headers, spellWords: spellWords, folders: mergedFolders, deletedFolders: fdel, projects: mergedProjects, deletedProjects: pdel });
     if (metaOut !== metaRaw) { patch[META_FILE] = { content: metaOut }; patchCount++; }
 
     sync.deleted = deleted;
@@ -6973,6 +7219,7 @@
       persistSongs(true);
       if (activeChanged) renderAll(); else { renderSidebar(); if (historyOpen && getActiveSong()) renderVersions(getActiveSong()); }
       if (!activeChanged && activeExtras) refreshSongExtras();
+      if (projectOpen) renderProject();
     }
     return patchCount ? patch : null;
   }
@@ -8205,6 +8452,24 @@
   memoModal.addEventListener("click", function (e) { if (e.target === memoModal && !(rec.mr && rec.mr.state === "recording")) leaveRecorder(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && memoModal.classList.contains("open")) leaveRecorder(false); });
 
+  document.getElementById("project-add").addEventListener("click", function () { projectPicking = true; renderProject(); });
+  document.getElementById("project-done").addEventListener("click", function () {
+    if (projectPicking) { projectPicking = false; renderProject(); } else closeProject();
+  });
+  document.getElementById("project-q").addEventListener("input", renderProject);
+  document.getElementById("project-delete").addEventListener("click", function () {
+    var p = projectOpen && projectById(projectOpen);
+    if (!p) return;
+    askConfirm('Delete the project "' + p.name + '"? The songs in it won\u2019t be deleted.', "Delete project", true, function () {
+      projectStore.projects = projectStore.projects.filter(function (x) { return x.id !== p.id; });
+      projectStore.deleted[p.id] = Date.now();
+      saveProjects();
+      closeProject();
+      renderSidebar();
+    });
+  });
+  document.getElementById("project-modal").addEventListener("click", function (e) { if (e.target === this) closeProject(); });
+
   // ---------- Recording mode ----------
   // The words only, large, for reading while you record: nothing can be edited and the screen stays on.
   var booth = document.getElementById("booth"), BOOTH_MIN = 18, BOOTH_MAX = 56, wakeLock = null;
@@ -8885,6 +9150,8 @@
     } else if (access === "authorized" && st.id) {
       setMarquee(title, st.title || "Unknown song");
       artist.textContent = [st.artist, st.album].filter(Boolean).join(" \u2014 ") + (musicOnMac && st.app === "Spotify" ? " \u00B7 Spotify" : "");
+      if (loop.id === st.id && loop.b != null) artist.textContent = "\u21BB " + fmtTime(loop.a) + "\u2013" + fmtTime(loop.b);
+      else if (loop.id === st.id && loop.a != null) artist.textContent = "From " + fmtTime(loop.a) + "\u2026";
     } else if (access === "authorized") {
       setMarquee(title, musicOnMac ? "Nothing playing" : "Nothing playing in Music");
       artist.textContent = musicOnMac ? "Press play to start Apple Music, or play something in Spotify" : "Press play to resume Apple Music";
@@ -8898,6 +9165,7 @@
     rb.classList.toggle("one", rpt === "one");
     rb.setAttribute("aria-label", "Repeat: " + (rpt === "one" ? "one song" : rpt === "all" ? "all" : "off"));
     play.classList.toggle("playing", playing);
+    drawLoopButton();
     musicPill.classList.toggle("playing", playing);
     musicPill.setAttribute("aria-label", "Show music controls" + (st && st.id && st.title ? " (" + st.title + ")" : ""));
     play.setAttribute("aria-label", playing ? "Pause" : "Play");
@@ -8947,9 +9215,13 @@
   }
   function updateScrubState(st) {
     var has = !!(st && st.access === "authorized" && st.id && st.duration > 0);
+    if (loop.a != null && (!has || st.id !== loop.id)) clearLoop();   // another song: the loop was for the last one
     scrub.dur = has ? st.duration : 0;
-    scrub.pos = has ? st.position || 0 : 0;
-    scrub.at = Date.now();
+    // just after a jump back, the player can still report the old position: keep ours
+    if (!has || Date.now() > loop.settleUntil) {
+      scrub.pos = has ? st.position || 0 : 0;
+      scrub.at = Date.now();
+    }
     scrub.playing = has && !!st.playing;
     // the timeline shows by default (tap the song to hide it; that choice is remembered)
     var want = settings.musicScrub !== false;
@@ -8988,8 +9260,47 @@
     setScrubOpen(!scrub.open);
   }
 
+  // ----- A–B loop: repeat one part of what's playing while you write to it -----
+  // First tap marks the start, second the end (and jumps back to the start), third turns it off.
+  // The app watches the position and seeks back, so it only loops while Lyric Sheet is on screen.
+  var loop = { id: null, a: null, b: null, settleUntil: 0 };
+  function clearLoop() { loop.id = null; loop.a = loop.b = null; drawLoopButton(); }
+  function drawLoopButton() {
+    var btn = musicBar.querySelector(".mb-loop");
+    // while a loop is set, Previous / Next (which would end it) make room for its times
+    musicBar.classList.toggle("looping", loop.a != null);
+    btn.classList.toggle("arming", loop.a != null && loop.b == null);
+    btn.classList.toggle("on", loop.b != null);
+    btn.setAttribute("aria-label", loop.b != null ? "Stop looping" : loop.a != null ? "Loop part of the song: set the end" : "Loop part of the song: set the start");
+  }
+  function seekTo(pos) {
+    scrub.pos = pos; scrub.at = Date.now();
+    loop.settleUntil = Date.now() + 1200;
+    drawScrub(pos);
+    musicCall("seek", { position: pos }).catch(function (err) { showFmtError(err); });
+  }
+  function loopTap() {
+    var st = music.state || {};
+    if (!st.id || !(scrub.dur > 0)) return;
+    var now = scrubNow();
+    if (loop.b != null) clearLoop();
+    else if (loop.a == null || loop.id !== st.id) { loop.id = st.id; loop.a = now; loop.b = null; }
+    else {
+      // tapped in either order; at least 2 seconds, and ending before the song itself runs out
+      var a = Math.min(loop.a, now), b = Math.max(loop.a, now);
+      b = Math.min(Math.max(b, a + 2), scrub.dur - 0.7);
+      loop.a = Math.max(0, Math.min(a, b - 2)); loop.b = b;
+      seekTo(loop.a);
+    }
+    renderMusic(st);
+  }
+  setInterval(function () {
+    if (loop.b != null && scrub.playing && !scrub.dragging && Date.now() > loop.settleUntil && scrubNow() >= loop.b) seekTo(loop.a);
+  }, 100);
+
   function musicCommand(which) {
     var st = music.state || {};
+    if (which === "loop") { loopTap(); return; }
     if (which === "repeat") {   // off -> all -> one -> off (Spotify has no repeat-one)
       var modes = st.repeatModes || ["off", "all", "one"];
       var nextMode = modes[(modes.indexOf(st.repeat || "off") + 1) % modes.length];
@@ -9328,6 +9639,7 @@
   // ---------- init ----------
   loadAll();
   loadFolders();
+  loadProjects();
   loadTrash();
   // first launch: a welcome song with the tips (only ever once; people who already have songs don't get it)
   if (!settings.welcomed) {
@@ -10402,7 +10714,7 @@
   function backUpSongs() {
     flushReadSync();
     var data = { app: "Lyric Sheet", kind: "backup", version: 1, createdAt: Date.now(),
-                 songs: state.songs, trash: trash, folders: folderStore.folders };
+                 songs: state.songs, trash: trash, folders: folderStore.folders, projects: projectStore.projects };
     var text = JSON.stringify(data), name = backupFileName();
     var count = state.songs.length + (state.songs.length === 1 ? " song" : " songs");
     function saved(res) {
@@ -10444,7 +10756,8 @@
       createdAt: data.createdAt,
       songs: songs,
       trash: (Array.isArray(data.trash) ? data.trash : []).filter(function (t) { return t && validSong(t.song) && t.deletedAt; }),
-      folders: (Array.isArray(data.folders) ? data.folders : []).filter(function (f) { return f && f.id && f.name; })
+      folders: (Array.isArray(data.folders) ? data.folders : []).filter(function (f) { return f && f.id && f.name; }),
+      projects: (Array.isArray(data.projects) ? data.projects : []).filter(function (p) { return p && p.id && p.name && Array.isArray(p.songIds); })
     };
   }
   // A song replaced from a backup keeps the lyrics it had as a version (see Version history)
@@ -10492,6 +10805,11 @@
       if (!folderById(f.id)) folderStore.folders.push(JSON.parse(JSON.stringify(f)));
       delete folderStore.deleted[f.id];
     });
+    backup.projects.forEach(function (pr) {
+      if (!projectById(pr.id)) projectStore.projects.push(JSON.parse(JSON.stringify(pr)));
+      delete projectStore.deleted[pr.id];
+    });
+    saveProjects();
     purgeTrash();
     saveTrash();
     saveSync();

@@ -9367,17 +9367,21 @@
     new MutationObserver(function () { showMusicBar(); }).observe(appEl, { attributes: true, attributeFilter: ["class"] });
   }
 
-  // ---------- Settings > Updates (Mac app) ----------
+  // ---------- Settings > Updates (Mac and Android apps) ----------
   // Checks the latest GitHub Release; if it's newer, "Download & Install" swaps in the new version
-  // and reopens the app (desktop/updater.js).
+  // and reopens the app (desktop/updater.js), or on Android opens its installer (UpdatesPlugin.java).
   (function () {
-    var desk = window.lyricDesktop;
-    if (!desk || !desk.updates) return;
+    var desk = window.lyricDesktop, cap = window.Capacitor;
+    var android = !!(cap && cap.isNativePlatform && cap.isNativePlatform() && cap.getPlatform && cap.getPlatform() === "android" && cap.nativePromise);
+    var updates = desk && desk.updates ? desk.updates : android ? function (what) {
+      return cap.nativePromise("Updates", what, {}).then(function (r) { return what === "version" ? r.version : r; });
+    } : null;
+    if (!updates) return;
     var row = document.getElementById("updates-setting"), status = document.getElementById("updates-status");
     var btn = document.getElementById("updates-btn"), more = document.getElementById("updates-more");
     var found = null;
     row.hidden = false;
-    desk.updates("version").then(function (v) { status.textContent = "Version " + v + " Beta"; });
+    updates("version").then(function (v) { status.textContent = "Version " + v + " Beta"; });
     function say(text, detail, link) {
       status.textContent = text;
       more.hidden = !detail && !link;
@@ -9394,8 +9398,15 @@
       if (found) {   // install
         btn.disabled = true;
         btn.textContent = "Installing\u2026";
-        say("Downloading version " + found.latest + " Beta\u2026", "Lyric Sheet will close and reopen on its own when it's done.");
-        desk.updates("install").catch(function (err) {
+        say("Downloading version " + found.latest + " Beta\u2026",
+          android ? "Then tap Update when Android asks." : "Lyric Sheet will close and reopen on its own when it's done.");
+        updates("install").then(function (r) {
+          if (!android) return;   // the Mac app quits itself
+          btn.disabled = false;
+          btn.textContent = "Download & Install";
+          if (r.needsPermission) say("Allow Lyric Sheet to install updates", "Turn on \u201CAllow from this source\u201D, come back, then tap Download & Install again.");
+          else say("Version " + r.installing + " Beta is ready", "Tap Update on Android's screen. If you closed it, tap Download & Install again.");
+        }).catch(function (err) {
           btn.disabled = false;
           btn.textContent = "Download & Install";
           say("Couldn't install the update", String(err && err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ""), found.page);
@@ -9404,7 +9415,7 @@
       }
       btn.disabled = true;
       btn.textContent = "Checking\u2026";
-      desk.updates("check").then(function (r) {
+      updates("check").then(function (r) {
         btn.disabled = false;
         if (r.available) {
           found = r;

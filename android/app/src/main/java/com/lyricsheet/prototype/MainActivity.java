@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
         // the app's own add-ons, under the same names the page calls on iPhone
         registerPlugin(BackupPlugin.class);
         registerPlugin(AppActionsPlugin.class);
+        registerPlugin(UpdatesPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

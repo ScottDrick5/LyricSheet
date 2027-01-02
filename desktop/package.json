@@ -17,6 +17,7 @@
       "music.js",
       "updater.js",
       "notes.js",
+      "icons/**/*",
       "app/**/*"
     ],
     "directories": {

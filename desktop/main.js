@@ -1,5 +1,5 @@
 // Lyric Sheet — Mac desktop wrapper. The whole app is app/index.html (copied from www/index.html at build time).
-const { app, BrowserWindow, Menu, ShareMenu, shell, ipcMain, dialog } = require("electron");
+const { app, BrowserWindow, Menu, ShareMenu, shell, ipcMain, dialog, nativeTheme } = require("electron");
 const fs = require("fs");
 const path = require("path");
 const music = require("./music");
@@ -277,7 +277,18 @@ ipcMain.handle("updates", (_event, action) => {
   throw new Error("Unknown update action");
 });
 
+// The Dock icon follows the Mac's light or dark appearance while the app is open (a closed app shows the
+// light one in the Dock and Finder). In light mode at launch the app's own icon is left as it is.
+let dockIconDark = false;
+function followAppearance() {
+  if (!isMac || !app.dock || nativeTheme.shouldUseDarkColors === dockIconDark) return;
+  dockIconDark = nativeTheme.shouldUseDarkColors;
+  app.dock.setIcon(path.join(__dirname, "icons", dockIconDark ? "dark.png" : "light.png"));
+}
+
 app.whenReady().then(() => {
+  followAppearance();
+  nativeTheme.on("updated", followAppearance);
   buildMenu();
   createWindow();
   app.on("activate", () => {
